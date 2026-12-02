@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { parseFlexibleNumber } from './formatters.js';
 
 // Tarif resmi sesuai rumus di sheet PLAN PUSAT JUNI
 export const INCENTIVE_RATES = {
@@ -47,12 +48,7 @@ export const KOL_META = {
     },
 };
 
-const toNum = (val) => {
-    if (val === null || val === undefined || val === '') return 0;
-    if (typeof val === 'number') return val;
-    const cleaned = String(val).replace(/[^\d.,-]/g, '').replace(',', '.');
-    return parseFloat(cleaned) || 0;
-};
+const toNum = parseFlexibleNumber;
 
 export const analyzeDueDate = (dateStr) => {
     if (!dateStr) return { text: '-', status: 'normal', daysDiff: null, label: 'Normal' };

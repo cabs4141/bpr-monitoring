@@ -25,20 +25,8 @@ import {
   KOL_META,
   INCENTIVE_RATES,
 } from './utils/excelParser';
-
-const formatRp = (num) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(num || 0);
-
-const formatCompactRp = (num) => {
-  const abs = Math.abs(num || 0);
-  if (abs >= 1_000_000_000) return `Rp ${(num / 1_000_000_000).toFixed(2)} M`;
-  if (abs >= 1_000_000) return `Rp ${(num / 1_000_000).toFixed(1)} Jt`;
-  return formatRp(num);
-};
+import { formatRp, formatCompactRp, formatPercentId } from './utils/formatters';
+import CurrencyInput from './components/CurrencyInput';
 
 function DueStatusBadge({ due }) {
   if (!due) return null;
@@ -73,6 +61,51 @@ function DueStatusBadge({ due }) {
   return null;
 }
 
+function RealisasiInputCell({
+  ariaLabel,
+  value,
+  onChange,
+  hintLabel,
+  targetAmount = 0,
+  fillTitle,
+  feeAmount = 0,
+  widthClass = 'w-44',
+}) {
+  const roundedTarget = Math.round(targetAmount);
+  const showFill = roundedTarget > 0 && Math.round(value) !== roundedTarget;
+
+  return (
+    <td className="px-4 py-3.5">
+      <CurrencyInput
+        ariaLabel={ariaLabel}
+        value={value}
+        onChange={onChange}
+        wrapperClassName={`${widthClass} ml-auto`}
+      />
+      <div
+        className={`${widthClass} ml-auto flex items-center justify-between gap-1.5 mt-1 text-[11px] text-[#334155]`}
+      >
+        <span className="truncate">{hintLabel}</span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {showFill && (
+            <button
+              type="button"
+              onClick={() => onChange(roundedTarget)}
+              title={fillTitle}
+              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[#0f172a] hover:text-emerald-900 font-bold border border-slate-300 transition cursor-pointer"
+            >
+              Isi
+            </button>
+          )}
+          {feeAmount > 0 && (
+            <span className="font-semibold text-emerald-700">+{formatRp(feeAmount)}</span>
+          )}
+        </div>
+      </div>
+    </td>
+  );
+}
+
 export default function App() {
   const [workbookData, setWorkbookData] = useState(null);
   const [activeSheet, setActiveSheet] = useState('');
@@ -81,18 +114,18 @@ export default function App() {
   const [dueFilter, setDueFilter] = useState('ALL');
   const [aoFilter, setAoFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRow, setSelectedRow] = useState(null);
+  const [selectedRowId, setSelectedRowId] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState('');
 
   useEffect(() => {
-    if (!selectedRow) return undefined;
+    if (!selectedRowId) return undefined;
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setSelectedRow(null);
+      if (e.key === 'Escape') setSelectedRowId(null);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedRow]);
+  }, [selectedRowId]);
 
   const processFile = async (file) => {
     if (!file) return;
@@ -105,7 +138,7 @@ export default function App() {
       setDueFilter('ALL');
       setAoFilter('ALL');
       setSearchQuery('');
-      setSelectedRow(null);
+      setSelectedRowId(null);
     } catch (err) {
       setUploadError(
         err?.message || 'Gagal membaca file Excel. Pastikan format file (.xlsx/.xls/.csv) valid.'
@@ -130,20 +163,22 @@ export default function App() {
     return workbookData.sheetsData[activeSheet]?.records || [];
   }, [workbookData, activeSheet]);
 
+  const selectedRow = useMemo(
+    () => (selectedRowId ? currentRecords.find((r) => r.id === selectedRowId) || null : null),
+    [currentRecords, selectedRowId]
+  );
+
   const aoOptions = useMemo(() => {
     const set = new Set(currentRecords.map((r) => r.ao).filter(Boolean));
     return ['ALL', ...Array.from(set)];
   }, [currentRecords]);
 
-  const handleRealisasiChange = (id, field, rawValue) => {
-    const numVal = Math.max(0, Number(String(rawValue).replace(/[^\d]/g, '')) || 0);
+  const updateRecordFields = (id, patch) => {
     setWorkbookData((prev) => {
-      const updatedRecords = prev.sheetsData[activeSheet].records.map((item) => {
-        if (item.id !== id) return item;
-        const updated = calculateIncentiveRow({ ...item, [field]: numVal });
-        if (selectedRow?.id === id) setSelectedRow(updated);
-        return updated;
-      });
+      if (!prev || !activeSheet || !prev.sheetsData[activeSheet]) return prev;
+      const updatedRecords = prev.sheetsData[activeSheet].records.map((item) =>
+        item.id === id ? calculateIncentiveRow({ ...item, ...patch }) : item
+      );
       return {
         ...prev,
         sheetsData: {
@@ -155,6 +190,18 @@ export default function App() {
         },
       };
     });
+  };
+
+  const handleRealisasiChange = (id, field, rawValue) => {
+    const numVal =
+      typeof rawValue === 'number'
+        ? Math.max(0, Math.round(rawValue) || 0)
+        : Math.max(0, Number(String(rawValue).replace(/[^\d]/g, '')) || 0);
+    updateRecordFields(id, { [field]: numVal });
+  };
+
+  const handleResetRealisasiRow = (id) => {
+    updateRecordFields(id, { angsuranPokok: 0, angsuranBunga: 0, denda: 0 });
   };
 
   const summary = useMemo(() => {
@@ -507,7 +554,7 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         setActiveSheet(name);
-                        setSelectedRow(null);
+                        setSelectedRowId(null);
                         resetFilters();
                       }}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
@@ -569,7 +616,7 @@ export default function App() {
                     summary.nplRatio > 5 ? 'text-rose-700' : 'text-emerald-700'
                   }`}
                 >
-                  {summary.nplRatio.toFixed(2)}%
+                  {formatPercentId(summary.nplRatio, 2)}
                 </p>
                 <p className="text-xs text-[#334155] mt-1">
                   Baki Bermasalah:{' '}
@@ -687,7 +734,7 @@ export default function App() {
                       onClick={() => setKolFilter(kolFilter === item.kol ? 'ALL' : item.kol)}
                       style={{ width: `${item.pct}%`, backgroundColor: KOL_META[item.kol].hex }}
                       className="h-full transition-all hover:opacity-85 cursor-pointer"
-                      title={`${KOL_META[item.kol].name}: ${item.pct.toFixed(1)}% (${formatRp(item.baki)})`}
+                      title={`${KOL_META[item.kol].name}: ${formatPercentId(item.pct, 1)} (${formatRp(item.baki)})`}
                     />
                   ) : null
                 )}
@@ -721,7 +768,7 @@ export default function App() {
                         {formatCompactRp(item.baki)}
                       </p>
                       <div className="flex items-center justify-between text-xs text-[#334155] mt-1">
-                        <span>{item.pct.toFixed(1)}% baki</span>
+                        <span>{formatPercentId(item.pct, 1)} baki</span>
                         <span>Tgk: {formatCompactRp(item.tunggakan)}</span>
                       </div>
                     </button>
@@ -875,7 +922,7 @@ export default function App() {
                           return (
                             <tr
                               key={r.id}
-                              onClick={() => setSelectedRow(r)}
+                              onClick={() => setSelectedRowId(r.id)}
                               className="bg-white hover:bg-emerald-50/60 transition cursor-pointer"
                             >
                               <td className="px-5 py-3.5">
@@ -941,7 +988,7 @@ export default function App() {
               {/* TAB 2: KALKULATOR INSENTIF */}
               {activeTab === 'insentif' && (
                 <div className="w-full bg-white">
-                  <div className="px-5 py-3 bg-emerald-50 border-b border-emerald-200 text-xs text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-5 py-3 bg-emerald-50 border-b border-emerald-200 text-xs text-emerald-950 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                       <span>
@@ -949,22 +996,60 @@ export default function App() {
                         per nasabah dan rekap AO otomatis terhitung.
                       </span>
                     </div>
-                    <span className="font-bold text-emerald-900 tabular-nums">
-                      Total Fee Ditampilkan: {formatRp(filteredTotals.penerimaan)}
+                    <div className="flex flex-wrap items-center gap-4 tabular-nums">
+                      <span className="text-emerald-900">
+                        Total Realisasi:{' '}
+                        <strong className="text-emerald-950">
+                          {formatRp(
+                            filteredTotals.angsuranPokok +
+                              filteredTotals.angsuranBunga +
+                              filteredTotals.denda
+                          )}
+                        </strong>
+                      </span>
+                      <span className="font-bold text-emerald-900 bg-white/80 px-2.5 py-1 rounded-lg border border-emerald-200">
+                        Total Fee Ditampilkan: {formatRp(filteredTotals.penerimaan)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Referensi Tarif Insentif per KOL */}
+                  <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-[11px] text-[#334155] tabular-nums">
+                    <span className="font-bold uppercase tracking-wider text-[#0f172a] mr-1">
+                      Tarif Realisasi:
                     </span>
+                    {['M', 'D', 'KL', 'DPK', 'L'].map((k) => {
+                      const r = INCENTIVE_RATES[k];
+                      const m = KOL_META[k];
+                      return (
+                        <span
+                          key={k}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold ${m.badge}`}
+                        >
+                          <strong>{k}</strong>: {formatPercentId(r.realPokok * 100, 1)} (Denda{' '}
+                          {formatPercentId(r.realDenda * 100, 0)})
+                        </span>
+                      );
+                    })}
                   </div>
 
                   <div className="w-full overflow-x-auto">
                     <table className="w-full text-sm text-left tabular-nums border-collapse">
                       <thead className="bg-slate-100 text-[#0f172a] text-xs uppercase tracking-wider border-b border-slate-200">
                         <tr>
-                          <th className="px-5 py-3.5 font-bold">Nasabah &amp; Tarif KOL</th>
-                          <th className="px-4 py-3.5 font-bold text-right">Target Fee</th>
-                          <th className="px-4 py-3.5 font-bold">Realisasi Pokok</th>
-                          <th className="px-4 py-3.5 font-bold">Realisasi Bunga</th>
-                          <th className="px-4 py-3.5 font-bold">Denda</th>
-                          <th className="px-4 py-3.5 font-bold text-right">Fee Diterima</th>
-                          <th className="px-5 py-3.5 font-bold">PJ / AO</th>
+                          <th className="px-5 py-3.5 font-bold min-w-[220px]">
+                            Nasabah &amp; Tarif KOL
+                          </th>
+                          <th className="px-4 py-3.5 font-bold text-right whitespace-nowrap">
+                            Target Fee
+                          </th>
+                          <th className="px-4 py-3.5 font-bold text-right">Realisasi Pokok</th>
+                          <th className="px-4 py-3.5 font-bold text-right">Realisasi Bunga</th>
+                          <th className="px-4 py-3.5 font-bold text-right">Denda</th>
+                          <th className="px-4 py-3.5 font-bold text-right whitespace-nowrap">
+                            Fee Diterima
+                          </th>
+                          <th className="px-5 py-3.5 font-bold whitespace-nowrap">PJ / AO</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 bg-white text-[#0f172a]">
@@ -981,68 +1066,98 @@ export default function App() {
                           filteredRecords.map((r) => {
                             const rate = INCENTIVE_RATES[r.kol] || INCENTIVE_RATES.L;
                             const meta = KOL_META[r.kol] || KOL_META.L;
+                            const rowRealTotal = r.angsuranPokok + r.angsuranBunga + r.denda;
+                            const realisasiFields = [
+                              {
+                                key: 'angsuranPokok',
+                                ariaLabel: `Realisasi Pokok ${r.namaNasabah}`,
+                                value: r.angsuranPokok,
+                                hintLabel: `Tgk: ${formatRp(r.tPokok)}`,
+                                targetAmount: r.tPokok,
+                                fillTitle: 'Isi sesuai tunggakan pokok',
+                                feeAmount: r.realFeePokok,
+                                widthClass: 'w-44',
+                              },
+                              {
+                                key: 'angsuranBunga',
+                                ariaLabel: `Realisasi Bunga ${r.namaNasabah}`,
+                                value: r.angsuranBunga,
+                                hintLabel: `Tgk: ${formatRp(r.tBunga)}`,
+                                targetAmount: r.tBunga,
+                                fillTitle: 'Isi sesuai tunggakan bunga',
+                                feeAmount: r.realFeeBunga,
+                                widthClass: 'w-44',
+                              },
+                              {
+                                key: 'denda',
+                                ariaLabel: `Realisasi Denda ${r.namaNasabah}`,
+                                value: r.denda,
+                                hintLabel: `Denda ${formatPercentId(rate.realDenda * 100, 0)}`,
+                                targetAmount: 0,
+                                feeAmount: r.realFeeDenda,
+                                widthClass: 'w-40',
+                              },
+                            ];
                             return (
-                              <tr key={r.id} className="bg-white hover:bg-slate-50">
+                              <tr key={r.id} className="bg-white hover:bg-slate-50 align-top">
                                 <td className="px-5 py-3.5">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-bold text-[#0f172a]">{r.namaNasabah}</span>
                                     <span
                                       className={`text-xs font-bold px-2 py-0.5 rounded border ${meta.badge}`}
                                     >
-                                      {r.kol} • {(rate.realPokok * 100).toFixed(1)}%
+                                      {r.kol} • {formatPercentId(rate.realPokok * 100, 1)}
                                     </span>
                                   </div>
-                                  <div className="text-xs text-[#334155] mt-0.5">
-                                    Tgk: {formatRp(r.tPokok + r.tBunga)} • Denda{' '}
-                                    {(rate.realDenda * 100).toFixed(0)}%
+                                  <div className="text-xs text-[#334155] mt-1">
+                                    {r.noRekening} • Tgk Total: {formatRp(r.tPokok + r.tBunga)}
                                   </div>
                                 </td>
-                                <td className="px-4 py-3.5 text-right text-[#334155] font-semibold">
-                                  {formatRp(r.planTotal)}
+                                <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                  <div className="text-[#334155] font-semibold">
+                                    {formatRp(r.planTotal)}
+                                  </div>
+                                  {r.planTotal > 0 && (
+                                    <div className="text-[11px] text-slate-500 mt-1">
+                                      Tarif {formatPercentId(rate.planPokok * 100, 1)}
+                                    </div>
+                                  )}
                                 </td>
-                                <td className="px-4 py-3.5">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    aria-label={`Realisasi Pokok ${r.namaNasabah}`}
-                                    value={r.angsuranPokok || ''}
-                                    placeholder="0"
-                                    onChange={(e) =>
-                                      handleRealisasiChange(r.id, 'angsuranPokok', e.target.value)
+                                {realisasiFields.map((fieldCfg) => (
+                                  <RealisasiInputCell
+                                    key={fieldCfg.key}
+                                    ariaLabel={fieldCfg.ariaLabel}
+                                    value={fieldCfg.value}
+                                    onChange={(val) =>
+                                      handleRealisasiChange(r.id, fieldCfg.key, val)
                                     }
-                                    className="w-36 px-2.5 py-1.5 text-right border border-slate-300 rounded-lg text-sm font-semibold bg-white text-[#0f172a] placeholder:text-slate-400 tabular-nums focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"
+                                    hintLabel={fieldCfg.hintLabel}
+                                    targetAmount={fieldCfg.targetAmount}
+                                    fillTitle={fieldCfg.fillTitle}
+                                    feeAmount={fieldCfg.feeAmount}
+                                    widthClass={fieldCfg.widthClass}
                                   />
+                                ))}
+                                <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                  <div className="font-extrabold text-emerald-700">
+                                    {formatRp(r.penerimaan)}
+                                  </div>
+                                  {rowRealTotal > 0 && (
+                                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-[#334155]">
+                                      <span>Tagih: {formatRp(rowRealTotal)}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleResetRealisasiRow(r.id)}
+                                        title="Reset input baris ini"
+                                        className="p-0.5 rounded text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                                        aria-label={`Reset realisasi ${r.namaNasabah}`}
+                                      >
+                                        <RotateCcw className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  )}
                                 </td>
-                                <td className="px-4 py-3.5">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    aria-label={`Realisasi Bunga ${r.namaNasabah}`}
-                                    value={r.angsuranBunga || ''}
-                                    placeholder="0"
-                                    onChange={(e) =>
-                                      handleRealisasiChange(r.id, 'angsuranBunga', e.target.value)
-                                    }
-                                    className="w-36 px-2.5 py-1.5 text-right border border-slate-300 rounded-lg text-sm font-semibold bg-white text-[#0f172a] placeholder:text-slate-400 tabular-nums focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"
-                                  />
-                                </td>
-                                <td className="px-4 py-3.5">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    aria-label={`Realisasi Denda ${r.namaNasabah}`}
-                                    value={r.denda || ''}
-                                    placeholder="0"
-                                    onChange={(e) =>
-                                      handleRealisasiChange(r.id, 'denda', e.target.value)
-                                    }
-                                    className="w-32 px-2.5 py-1.5 text-right border border-slate-300 rounded-lg text-sm font-semibold bg-white text-[#0f172a] placeholder:text-slate-400 tabular-nums focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"
-                                  />
-                                </td>
-                                <td className="px-4 py-3.5 text-right font-extrabold text-emerald-700">
-                                  {formatRp(r.penerimaan)}
-                                </td>
-                                <td className="px-5 py-3.5 text-xs font-bold text-[#0f172a]">
+                                <td className="px-5 py-3.5 text-xs font-bold text-[#0f172a] whitespace-nowrap">
                                   {r.ao}
                                 </td>
                               </tr>
@@ -1245,7 +1360,7 @@ export default function App() {
       {/* Drawer Detail Nasabah */}
       {selectedRow && (
         <div
-          onClick={() => setSelectedRow(null)}
+          onClick={() => setSelectedRowId(null)}
           className="fixed inset-0 z-40 bg-slate-950/50 flex justify-end"
         >
           <div
@@ -1269,7 +1384,7 @@ export default function App() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedRow(null)}
+                  onClick={() => setSelectedRowId(null)}
                   aria-label="Tutup detail nasabah"
                   className="p-2 rounded-lg text-[#334155] hover:text-[#0f172a] bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer"
                 >
@@ -1336,7 +1451,7 @@ export default function App() {
               onClick={() => {
                 setActiveTab('insentif');
                 setSearchQuery(selectedRow.namaNasabah);
-                setSelectedRow(null);
+                setSelectedRowId(null);
               }}
               className="mt-6 w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer"
             >
