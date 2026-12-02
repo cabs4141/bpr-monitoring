@@ -361,7 +361,7 @@ export default function App() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-sm sm:text-base text-white truncate">
-                  Rumah Data Kredit &amp; Insentif
+                  Dashboard Monitoring Kredit &amp; Insentif
                 </span>
                 <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-700 shrink-0">
                   Executive Monitor
