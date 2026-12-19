@@ -34,6 +34,7 @@ export default function CurrencyInput({
   placeholder = '0',
   className = '',
   wrapperClassName = 'w-44',
+  readOnly = false,
 }) {
   const inputRef = useRef(null);
   const pendingDigitsBeforeRef = useRef(null);
@@ -59,6 +60,7 @@ export default function CurrencyInput({
   };
 
   const handleChange = (e) => {
+    if (readOnly) return;
     const raw = e.target.value;
     const cursorPos = e.target.selectionStart ?? raw.length;
     const digitsBefore = countDigitsBefore(raw, cursorPos);
@@ -67,6 +69,7 @@ export default function CurrencyInput({
   };
 
   const handleKeyDown = (e) => {
+    if (readOnly) return;
     const inputEl = e.currentTarget;
     const start = inputEl.selectionStart ?? 0;
     const end = inputEl.selectionEnd ?? 0;
@@ -93,6 +96,7 @@ export default function CurrencyInput({
   };
 
   const handlePaste = (e) => {
+    if (readOnly) return;
     const pasted = e.clipboardData?.getData('text');
     if (!pasted) return;
     e.preventDefault();
@@ -115,7 +119,9 @@ export default function CurrencyInput({
     <div className={`relative ${wrapperClassName}`}>
       <span
         aria-hidden="true"
-        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 select-none pointer-events-none"
+        className={`absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold select-none pointer-events-none ${
+          readOnly ? 'text-slate-500' : 'text-slate-400'
+        }`}
       >
         Rp
       </span>
@@ -124,12 +130,21 @@ export default function CurrencyInput({
         type="text"
         inputMode="numeric"
         aria-label={ariaLabel}
-        value={displayValue}
+        aria-readonly={readOnly || undefined}
+        readOnly={readOnly}
+        tabIndex={readOnly ? -1 : undefined}
+        title={readOnly ? 'Terisi otomatis dari file angsuran' : undefined}
+        onMouseDown={readOnly ? (e) => e.preventDefault() : undefined}
+        value={readOnly ? displayValue || '0' : displayValue}
         placeholder={placeholder}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        className={`w-full pl-8 pr-2.5 py-1.5 text-right border border-slate-300 rounded-lg text-sm font-semibold bg-white text-[#0f172a] placeholder:text-slate-400 tabular-nums focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none ${className}`}
+        className={`w-full pl-8 pr-2.5 py-1.5 text-right border rounded-sm text-sm font-semibold placeholder:text-slate-400 tabular-nums focus:outline-none ${className} ${
+          readOnly
+            ? 'border-slate-300 bg-slate-100 text-slate-700 cursor-not-allowed'
+            : 'border-slate-300 bg-white text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30'
+        }`}
       />
     </div>
   );
