@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect } from 'react';
-import * as XLSX from 'xlsx';
 import {
   Upload,
   FileSpreadsheet,
@@ -28,6 +27,7 @@ import {
 import { formatRp, formatCompactRp, formatPercentId } from './utils/formatters';
 import CurrencyInput from './components/CurrencyInput';
 import AngsUploadCard from './components/AngsUploadCard';
+import ExportPdfModal from './components/ExportPdfModal';
 import {
   parseAngsExcel,
   integrateAngsWithCredit,
@@ -136,6 +136,7 @@ export default function App() {
   const [angsLoading, setAngsLoading] = useState(false);
   const [angsError, setAngsError] = useState('');
   const [angsAutoNotice, setAngsAutoNotice] = useState(null);
+  const [isExportOpen, setIsExportOpen] = useState(false);
 
   useEffect(() => {
     if (!selectedRowId) return undefined;
@@ -507,34 +508,10 @@ export default function App() {
 
   const handleSelectSheet = (name) => {
     setActiveSheet(name);
+    setIsExportOpen(false);
     setSelectedRowId(null);
     resetFilters();
     setAngsAutoNotice(null);
-  };
-
-  const handleExportExcel = () => {
-    const exportRows = currentRecords.map((r, i) => ({
-      No: i + 1,
-      'No Rekening': r.noRekening,
-      'Nama Nasabah': r.namaNasabah,
-      KOL: r.kol,
-      'Jatuh Tempo': r.tglJatuhTempo,
-      Plafond: r.plafond,
-      'Baki Debet': r.bakiDebet,
-      'Tunggakan Pokok': r.tPokok,
-      'Tunggakan Bunga': r.tBunga,
-      'Rencana Fee Total': Math.round(r.planTotal),
-      'Realisasi Pokok': r.angsuranPokok,
-      'Realisasi Bunga': r.angsuranBunga,
-      'Realisasi Denda': r.denda,
-      'Penerimaan Fee Insentif': Math.round(r.penerimaan),
-      'Account Officer': r.ao,
-    }));
-
-    const ws = XLSX.utils.json_to_sheet(exportRows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Monitoring_Insentif');
-    XLSX.writeFile(wb, `Monitoring_Kredit_Insentif_${activeSheet.trim()}.xlsx`);
   };
 
   return (
@@ -560,11 +537,17 @@ export default function App() {
             {workbookData && (
               <button
                 type="button"
-                onClick={handleExportExcel}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-600 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                onClick={() => setIsExportOpen(true)}
+                disabled={currentRecords.length === 0 || aoSummary.length === 0}
+                title={
+                  currentRecords.length === 0
+                    ? 'Tidak ada data untuk diexport'
+                    : 'Preview dan unduh PDF'
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-600 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Export Excel</span>
+                <span className="hidden sm:inline">Export PDF</span>
               </button>
             )}
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition focus-within:ring-2 focus-within:ring-emerald-300">
@@ -1609,6 +1592,15 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <ExportPdfModal
+        open={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        aoSummary={aoSummary}
+        sheetName={activeSheet}
+        sourceFileName={workbookData?.fileName || ''}
+        period={angsData?.period || ''}
+      />
     </div>
   );
 }
