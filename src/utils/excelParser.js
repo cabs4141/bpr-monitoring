@@ -50,6 +50,104 @@ export const KOL_META = {
 
 const toNum = parseFlexibleNumber;
 
+const AO_HEADER_ALIASES = [
+    'ACCOUNT OFFICER',
+    'ACCOUNT OFFICER PJ',
+    'PENANGGUNG JAWAB',
+    'NAMA AO',
+    'AO',
+    'PJ',
+    'PETUGAS',
+];
+
+const LEGACY_COLUMNS = {
+    no: 0,
+    noRekening: 1,
+    namaNasabah: 2,
+    alamat: 3,
+    tglRealisasi: 4,
+    jkw: 5,
+    tglJatuhTempo: 6,
+    sb: 7,
+    plafond: 8,
+    bakiDebet: 9,
+    tPokok: 10,
+    ftp: 11,
+    tBunga: 12,
+    ftb: 13,
+    kol: 14,
+    ao: -1,
+    angsuranPokok: -1,
+    angsuranBunga: -1,
+    denda: -1,
+};
+
+const normalizeHeaderKey = (value) =>
+    String(value ?? '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+const normalizeAccountKey = (value) => String(value ?? '').trim().replace(/\s+/g, '');
+
+const getCell = (row, index) => (index >= 0 && index < row.length ? row[index] : null);
+
+const isNoRekeningHeader = (row) => {
+    if (!Array.isArray(row)) return false;
+    const first = normalizeHeaderKey(row[0]);
+    const second = normalizeHeaderKey(row[1]);
+    return (first === 'NO' || first === 'NOMOR') && second.includes('NO REKENING');
+};
+
+const buildColumnMap = (rows, headerIndex) => {
+    const headerKeys = (rows[headerIndex] || []).map(normalizeHeaderKey);
+    const subHeaderKeys = (rows[headerIndex + 1] || []).map(normalizeHeaderKey);
+    const findColumn = (aliases, keys = headerKeys) =>
+        keys.findIndex((key) => aliases.includes(key));
+    const pick = (aliases, fallbackIndex) => {
+        const index = findColumn(aliases);
+        return index >= 0 ? index : fallbackIndex;
+    };
+    const pickWithSubHeader = (aliases, fallbackIndex) => {
+        const index = findColumn(aliases);
+        if (index >= 0) return index;
+        const subIndex = findColumn(aliases, subHeaderKeys);
+        return subIndex >= 0 ? subIndex : fallbackIndex;
+    };
+
+    return {
+        no: pick(['NO', 'NOMOR'], 0),
+        noRekening: pick(['NO REKENING', 'NOMOR REKENING'], 1),
+        namaNasabah: pick(['NAMA NASABAH', 'NAMA PEMINJAM', 'NAMA'], 2),
+        alamat: pick(['ALAMAT NASABAH', 'ALAMAT'], 3),
+        tglRealisasi: pickWithSubHeader(['REALISASI', 'TANGGAL REALISASI', 'TGL REALISASI'], 4),
+        jkw: pickWithSubHeader(['JKW'], 5),
+        tglJatuhTempo: pickWithSubHeader(
+            ['J TEMPO', 'JATUH TEMPO', 'TANGGAL JATUH TEMPO', 'TGL JATUH TEMPO'],
+            6
+        ),
+        sb: pick(['SB'], 7),
+        plafond: pick(['PLAFOND', 'PLAFON'], 8),
+        bakiDebet: pick(['BAKI DEBET'], 9),
+        tPokok: pick(['T POKOK', 'TUNGGAKAN POKOK'], 10),
+        ftp: pick(['FTP'], 11),
+        tBunga: pick(['T BUNGA', 'TUNGGAKAN BUNGA'], 12),
+        ftb: pick(['FTB'], 13),
+        kol: pick(['KOL', 'KOLEKTIBILITAS'], 14),
+        ao: findColumn(AO_HEADER_ALIASES),
+        angsuranPokok: findColumn(['ANGSURAN POKOK', 'REALISASI POKOK']),
+        angsuranBunga: findColumn(['ANGSURAN BUNGA', 'REALISASI BUNGA']),
+        denda: findColumn(['DENDA', 'REALISASI DENDA']),
+    };
+};
+
+const toTrimmedText = (value, fallback = '-') => {
+    if (value === null || value === undefined) return fallback;
+    const text = String(value).trim();
+    return text || fallback;
+};
+
 export const analyzeDueDate = (dateStr) => {
     if (!dateStr) return { text: '-', status: 'normal', daysDiff: null, label: 'Normal' };
     const parts = String(dateStr).trim().split('/');
@@ -111,52 +209,69 @@ export async function parseBprExcel(file) {
         const records = [];
 
         rows.forEach((r, idx) => {
-            if (!r || r.every((cell) => cell === null || cell === '')) return;
-
-            if (idx < 6 && typeof r[0] === 'string') {
-                const text = r[0].trim();
-                if (!metaInstitution && text.toUpperCase().includes('BPR')) {
-                    metaInstitution = text;
-                } else if (text.toUpperCase().includes('LAPORAN') || text.toUpperCase().includes('DAFTAR')) {
-                    metaTitle = text;
-                } else if (text.toLowerCase().includes('per')) {
-                    metaPeriod = text;
-                }
+            if (idx >= 6 || !r || !r[0] || typeof r[0] !== 'string') return;
+            const text = r[0].trim();
+            if (!metaInstitution && text.toUpperCase().includes('BPR')) {
+                metaInstitution = text;
+            } else if (text.toUpperCase().includes('LAPORAN') || text.toUpperCase().includes('DAFTAR')) {
+                metaTitle = text;
+            } else if (text.toLowerCase().includes('per')) {
+                metaPeriod = text;
             }
+        });
 
-            const noVal = Number(r[0]);
-            const noRek = r[1] ? String(r[1]).trim() : '';
-            const nama = r[2] ? String(r[2]).trim() : '';
-            const kolRaw = r[14] ? String(r[14]).trim().toUpperCase() : '';
+        const headerIndex = rows.findIndex(isNoRekeningHeader);
+        const columns = headerIndex >= 0 ? buildColumnMap(rows, headerIndex) : LEGACY_COLUMNS;
+        const dataStartIndex = headerIndex >= 0 ? headerIndex + 1 : 0;
 
-            if (!isNaN(noVal) && noVal > 0 && noRek && nama && ['L', 'DPK', 'KL', 'D', 'M'].includes(kolRaw)) {
-                const hasRealisasiCols = r.length > 18;
+        for (let idx = dataStartIndex; idx < rows.length; idx += 1) {
+            const r = rows[idx];
+            if (!r || r.length === 0) continue;
+
+            const noVal = Number(getCell(r, columns.no));
+            const noRek = toTrimmedText(getCell(r, columns.noRekening), '');
+            const nama = toTrimmedText(getCell(r, columns.namaNasabah), '');
+            const kolRaw = normalizeHeaderKey(getCell(r, columns.kol));
+
+            if (
+                !isNaN(noVal) &&
+                noVal > 0 &&
+                noRek &&
+                nama &&
+                ['L', 'DPK', 'KL', 'D', 'M'].includes(kolRaw)
+            ) {
                 const baseRecord = {
                     id: `${sheetName}-${idx}-${noRek}`,
                     no: noVal,
                     noRekening: noRek,
                     namaNasabah: nama,
-                    alamat: r[3] ? String(r[3]).trim() : '-',
-                    tglRealisasi: r[4] ? String(r[4]).trim() : '-',
-                    jkw: r[5] ? String(r[5]).trim() : '-',
-                    tglJatuhTempo: r[6] ? String(r[6]).trim() : '-',
-                    sb: r[7] ? String(r[7]).trim() : '-',
-                    plafond: toNum(r[8]),
-                    bakiDebet: toNum(r[9]),
-                    tPokok: toNum(r[10]),
-                    ftp: toNum(r[11]),
-                    tBunga: toNum(r[12]),
-                    ftb: toNum(r[13]),
+                    alamat: toTrimmedText(getCell(r, columns.alamat)),
+                    tglRealisasi: toTrimmedText(getCell(r, columns.tglRealisasi)),
+                    jkw: toTrimmedText(getCell(r, columns.jkw)),
+                    tglJatuhTempo: toTrimmedText(getCell(r, columns.tglJatuhTempo)),
+                    sb: toTrimmedText(getCell(r, columns.sb)),
+                    plafond: toNum(getCell(r, columns.plafond)),
+                    bakiDebet: toNum(getCell(r, columns.bakiDebet)),
+                    tPokok: toNum(getCell(r, columns.tPokok)),
+                    ftp: toNum(getCell(r, columns.ftp)),
+                    tBunga: toNum(getCell(r, columns.tBunga)),
+                    ftb: toNum(getCell(r, columns.ftb)),
                     kol: kolRaw,
-                    ao: (hasRealisasiCols ? r[25] : r[15]) ? String(hasRealisasiCols ? r[25] : r[15]).trim() : 'UNASSIGNED',
-                    angsuranPokok: hasRealisasiCols ? toNum(r[18]) : 0,
-                    angsuranBunga: hasRealisasiCols ? toNum(r[19]) : 0,
-                    denda: hasRealisasiCols ? toNum(r[20]) : 0,
+                    ao: toTrimmedText(getCell(r, columns.ao), ''),
+                    angsuranPokok:
+                        columns.angsuranPokok >= 0
+                            ? toNum(getCell(r, columns.angsuranPokok))
+                            : 0,
+                    angsuranBunga:
+                        columns.angsuranBunga >= 0
+                            ? toNum(getCell(r, columns.angsuranBunga))
+                            : 0,
+                    denda: columns.denda >= 0 ? toNum(getCell(r, columns.denda)) : 0,
                 };
 
                 records.push(calculateIncentiveRow(baseRecord));
             }
-        });
+        }
 
         sheetsData[sheetName] = {
             sheetName,
@@ -165,6 +280,36 @@ export async function parseBprExcel(file) {
             metaPeriod,
             records,
         };
+    });
+
+    const aoLookup = new Map();
+    Object.values(sheetsData).forEach((sheet) => {
+        sheet.records.forEach((record) => {
+            const ao = String(record.ao || '').trim();
+            if (!ao || ao.toUpperCase() === 'UNASSIGNED') return;
+            const key = normalizeAccountKey(record.noRekening);
+            if (!key) return;
+            if (!aoLookup.has(key)) aoLookup.set(key, new Map());
+            const counts = aoLookup.get(key);
+            counts.set(ao, (counts.get(ao) || 0) + 1);
+        });
+    });
+
+    Object.values(sheetsData).forEach((sheet) => {
+        sheet.records.forEach((record) => {
+            if (!record.ao) {
+                const counts = aoLookup.get(normalizeAccountKey(record.noRekening));
+                if (counts && counts.size > 0) {
+                    const ranked = [...counts.entries()].sort(
+                        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id-ID')
+                    );
+                    if (ranked.length === 1 || ranked[0][1] > ranked[1][1]) {
+                        record.ao = ranked[0][0];
+                    }
+                }
+            }
+            if (!record.ao) record.ao = 'UNASSIGNED';
+        });
     });
 
     return {
