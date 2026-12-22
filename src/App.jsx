@@ -1,45 +1,16 @@
-import { useState, useMemo, useEffect } from 'react';
-import {
-  Upload,
-  FileSpreadsheet,
-  AlertTriangle,
-  AlertCircle,
-  Clock,
-  TrendingUp,
-  Users,
-  CalendarClock,
-  Search,
-  Download,
-  CheckCircle2,
-  Wallet,
-  Building2,
-  X,
-  RotateCcw,
-  BarChart3,
-} from 'lucide-react';
-import {
-  parseBprExcel,
-  calculateIncentiveRow,
-  analyzeDueDate,
-  KOL_META,
-  INCENTIVE_RATES,
-} from './utils/excelParser';
-import { formatRp, formatCompactRp, formatPercentId } from './utils/formatters';
-import CurrencyInput from './components/CurrencyInput';
-import AngsUploadCard from './components/AngsUploadCard';
-import ExportPdfModal from './components/ExportPdfModal';
-import {
-  parseAngsExcel,
-  integrateAngsWithCredit,
-  normalizeAccountNumber,
-  getAngsSheetStats,
-  pickBestAngsSheet,
-} from './utils/angsParser';
+import { useState, useMemo, useEffect } from "react";
+import { Upload, FileSpreadsheet, AlertTriangle, AlertCircle, Clock, TrendingUp, Users, CalendarClock, Search, Download, CheckCircle2, Wallet, Building2, X, RotateCcw, BarChart3 } from "lucide-react";
+import { parseBprExcel, calculateIncentiveRow, analyzeDueDate, KOL_META, INCENTIVE_RATES } from "./utils/excelParser";
+import { formatRp, formatCompactRp, formatPercentId } from "./utils/formatters";
+import CurrencyInput from "./components/CurrencyInput";
+import AngsUploadCard from "./components/AngsUploadCard";
+import ExportPdfModal from "./components/ExportPdfModal";
+import { parseAngsExcel, integrateAngsWithCredit, normalizeAccountNumber, getAngsSheetStats, pickBestAngsSheet } from "./utils/angsParser";
 
 function DueStatusBadge({ due }) {
   if (!due) return null;
 
-  if (due.status === 'overdue') {
+  if (due.status === "overdue") {
     return (
       <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-rose-100 text-rose-800 border border-rose-300 tabular-nums">
         <AlertCircle className="w-3.5 h-3.5 text-rose-700 shrink-0" />
@@ -48,7 +19,7 @@ function DueStatusBadge({ due }) {
     );
   }
 
-  if (due.status === 'upcoming') {
+  if (due.status === "upcoming") {
     return (
       <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">
         <Clock className="w-3.5 h-3.5 text-amber-800 shrink-0" />
@@ -69,39 +40,17 @@ function DueStatusBadge({ due }) {
   return null;
 }
 
-function RealisasiInputCell({
-  ariaLabel,
-  value,
-  onChange,
-  hintLabel,
-  targetAmount = 0,
-  fillTitle,
-  feeAmount = 0,
-  widthClass = 'w-44',
-  readOnly = false,
-}) {
+function RealisasiInputCell({ ariaLabel, value, onChange, hintLabel, targetAmount = 0, fillTitle, feeAmount = 0, widthClass = "w-44", readOnly = false }) {
   const roundedTarget = Math.round(targetAmount);
   const showFill = !readOnly && roundedTarget > 0 && Math.round(value) !== roundedTarget;
 
   return (
     <td className="px-4 py-3.5">
-      <CurrencyInput
-        ariaLabel={ariaLabel}
-        value={value}
-        onChange={onChange}
-        readOnly={readOnly}
-        wrapperClassName={`${widthClass} ml-auto`}
-      />
-      <div
-        className={`${widthClass} ml-auto flex items-center justify-between gap-1.5 mt-1 text-[11px] text-slate-600`}
-      >
+      <CurrencyInput ariaLabel={ariaLabel} value={value} onChange={onChange} readOnly={readOnly} wrapperClassName={`${widthClass} ml-auto`} />
+      <div className={`${widthClass} ml-auto flex items-center justify-between gap-1.5 mt-1 text-[11px] text-slate-600`}>
         <span className="truncate">{hintLabel}</span>
         <div className="flex items-center gap-1.5 shrink-0">
-          {readOnly && (
-            <span className="px-1 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[10px]">
-              Otomatis
-            </span>
-          )}
+          {readOnly && <span className="px-1 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[10px]">Otomatis</span>}
           {showFill && (
             <button
               type="button"
@@ -112,9 +61,7 @@ function RealisasiInputCell({
               Isi
             </button>
           )}
-          {feeAmount > 0 && (
-            <span className="font-semibold text-emerald-700">+{formatRp(feeAmount)}</span>
-          )}
+          {feeAmount > 0 && <span className="font-semibold text-emerald-700">+{formatRp(feeAmount)}</span>}
         </div>
       </div>
     </td>
@@ -123,75 +70,64 @@ function RealisasiInputCell({
 
 export default function App() {
   const [workbookData, setWorkbookData] = useState(null);
-  const [activeSheet, setActiveSheet] = useState('');
-  const [activeTab, setActiveTab] = useState('monitoring');
-  const [kolFilter, setKolFilter] = useState('ALL');
-  const [dueFilter, setDueFilter] = useState('ALL');
-  const [aoFilter, setAoFilter] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeSheet, setActiveSheet] = useState("");
+  const [activeTab, setActiveTab] = useState("monitoring");
+  const [kolFilter, setKolFilter] = useState("ALL");
+  const [dueFilter, setDueFilter] = useState("ALL");
+  const [aoFilter, setAoFilter] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedRowId, setSelectedRowId] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [uploadError, setUploadError] = useState('');
+  const [uploadError, setUploadError] = useState("");
   const [angsData, setAngsData] = useState(null);
   const [angsLoading, setAngsLoading] = useState(false);
-  const [angsError, setAngsError] = useState('');
+  const [angsError, setAngsError] = useState("");
   const [angsAutoNotice, setAngsAutoNotice] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
   useEffect(() => {
     if (!selectedRowId) return undefined;
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setSelectedRowId(null);
+      if (e.key === "Escape") setSelectedRowId(null);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedRowId]);
 
   const processFile = async (file) => {
     if (!file) return;
-    setUploadError('');
+    setUploadError("");
     try {
       const parsed = await parseBprExcel(file);
-      const defaultSheet = parsed.sheetNames[0] || '';
-      const nextIntegration = angsData
-        ? integrateAngsWithCredit(parsed, angsData)
-        : null;
-      const matchedSheet = nextIntegration
-        ? pickBestAngsSheet(parsed, nextIntegration)
-        : '';
+      const defaultSheet = parsed.sheetNames[0] || "";
+      const nextIntegration = angsData ? integrateAngsWithCredit(parsed, angsData) : null;
+      const matchedSheet = nextIntegration ? pickBestAngsSheet(parsed, nextIntegration) : "";
       const targetSheet = matchedSheet || defaultSheet;
       setWorkbookData(parsed);
       setActiveSheet(targetSheet);
-      setKolFilter('ALL');
-      setDueFilter('ALL');
-      setAoFilter('ALL');
-      setSearchQuery('');
+      setKolFilter("ALL");
+      setDueFilter("ALL");
+      setAoFilter("ALL");
+      setSearchQuery("");
       setSelectedRowId(null);
       if (nextIntegration && matchedSheet && matchedSheet !== defaultSheet) {
-        const targetStat = getAngsSheetStats(parsed, nextIntegration).find(
-          (item) => item.sheetName === matchedSheet
-        );
+        const targetStat = getAngsSheetStats(parsed, nextIntegration).find((item) => item.sheetName === matchedSheet);
         setAngsAutoNotice({
           fromSheet: defaultSheet,
           toSheet: matchedSheet,
-          matchedAccounts:
-            targetStat?.matchedAccounts ||
-            targetStat?.matchedRecords ||
-            nextIntegration.matchedAccountCount,
+          matchedAccounts: targetStat?.matchedAccounts || targetStat?.matchedRecords || nextIntegration.matchedAccountCount,
         });
       } else {
         setAngsAutoNotice(null);
       }
     } catch (err) {
-      setUploadError(
-        err?.message || 'Gagal membaca file Excel. Pastikan format file (.xlsx/.xls/.csv) valid.'
-      );
+      setUploadError(err?.message || "Gagal membaca file Excel. Pastikan format file (.xlsx/.xls/.csv) valid.");
     }
   };
 
   const handleFileUpload = async (e) => {
     await processFile(e.target.files?.[0]);
-    e.target.value = '';
+    e.target.value = "";
   };
 
   const handleDrop = async (e) => {
@@ -203,11 +139,9 @@ export default function App() {
 
   const handleAngsFileSelect = async (file) => {
     if (!file) return;
-    setAngsError('');
+    setAngsError("");
     if (!workbookData) {
-      setAngsError(
-        'File kredit (TEST.xlsx) belum diunggah. Unggah file kredit terlebih dahulu sebelum file angsuran.'
-      );
+      setAngsError("File kredit (TEST.xlsx) belum diunggah. Unggah file kredit terlebih dahulu sebelum file angsuran.");
       return;
     }
     setAngsLoading(true);
@@ -218,29 +152,21 @@ export default function App() {
       setAngsData(parsed);
       setAngsAutoNotice(null);
       if (nextIntegration?.matchedAccountCount > 0 && targetSheet && targetSheet !== activeSheet) {
-        const targetStat = getAngsSheetStats(workbookData, nextIntegration).find(
-          (item) => item.sheetName === targetSheet
-        );
+        const targetStat = getAngsSheetStats(workbookData, nextIntegration).find((item) => item.sheetName === targetSheet);
         setActiveSheet(targetSheet);
-        setKolFilter('ALL');
-        setDueFilter('ALL');
-        setAoFilter('ALL');
-        setSearchQuery('');
+        setKolFilter("ALL");
+        setDueFilter("ALL");
+        setAoFilter("ALL");
+        setSearchQuery("");
         setSelectedRowId(null);
         setAngsAutoNotice({
           fromSheet: activeSheet,
           toSheet: targetSheet,
-          matchedAccounts:
-            targetStat?.matchedAccounts ||
-            targetStat?.matchedRecords ||
-            nextIntegration.matchedAccountCount,
+          matchedAccounts: targetStat?.matchedAccounts || targetStat?.matchedRecords || nextIntegration.matchedAccountCount,
         });
       }
     } catch (err) {
-      setAngsError(
-        err?.message ||
-          'Gagal memproses file angsuran. Pastikan format laporan angsuran valid.'
-      );
+      setAngsError(err?.message || "Gagal memproses file angsuran. Pastikan format laporan angsuran valid.");
     } finally {
       setAngsLoading(false);
     }
@@ -248,7 +174,7 @@ export default function App() {
 
   const handleRemoveAngs = () => {
     setAngsData(null);
-    setAngsError('');
+    setAngsError("");
     setAngsAutoNotice(null);
   };
 
@@ -257,28 +183,16 @@ export default function App() {
     return workbookData.sheetsData[activeSheet]?.records || [];
   }, [workbookData, activeSheet]);
 
-  const angsIntegration = useMemo(
-    () => (workbookData && angsData ? integrateAngsWithCredit(workbookData, angsData) : null),
-    [workbookData, angsData]
-  );
+  const angsIntegration = useMemo(() => (workbookData && angsData ? integrateAngsWithCredit(workbookData, angsData) : null), [workbookData, angsData]);
 
-  const angsSheetStats = useMemo(
-    () => (angsData && angsIntegration ? getAngsSheetStats(workbookData, angsIntegration) : []),
-    [workbookData, angsData, angsIntegration]
-  );
+  const angsSheetStats = useMemo(() => (angsData && angsIntegration ? getAngsSheetStats(workbookData, angsIntegration) : []), [workbookData, angsData, angsIntegration]);
 
-  const angsSheetMatchMap = useMemo(
-    () => new Map(angsSheetStats.map((item) => [item.sheetName, item])),
-    [angsSheetStats]
-  );
+  const angsSheetMatchMap = useMemo(() => new Map(angsSheetStats.map((item) => [item.sheetName, item])), [angsSheetStats]);
 
   const matchedAccountCount = angsIntegration?.matchedAccountCount ?? 0;
   const activeSheetAngsMatch = angsSheetMatchMap.get(activeSheet);
   const activeSheetMatchedAccounts = activeSheetAngsMatch?.matchedAccounts ?? 0;
-  const matchedSheetCount = useMemo(
-    () => angsSheetStats.filter((item) => item.matchedAccounts > 0).length,
-    [angsSheetStats]
-  );
+  const matchedSheetCount = useMemo(() => angsSheetStats.filter((item) => item.matchedAccounts > 0).length, [angsSheetStats]);
 
   const currentRecords = useMemo(() => {
     if (!angsData || !angsIntegration || baseCurrentRecords.length === 0) {
@@ -296,22 +210,17 @@ export default function App() {
     });
   }, [baseCurrentRecords, angsData, angsIntegration]);
 
-  const selectedRow = useMemo(
-    () => (selectedRowId ? currentRecords.find((r) => r.id === selectedRowId) || null : null),
-    [currentRecords, selectedRowId]
-  );
+  const selectedRow = useMemo(() => (selectedRowId ? currentRecords.find((r) => r.id === selectedRowId) || null : null), [currentRecords, selectedRowId]);
 
   const aoOptions = useMemo(() => {
     const set = new Set(currentRecords.map((r) => r.ao).filter(Boolean));
-    return ['ALL', ...Array.from(set)];
+    return ["ALL", ...Array.from(set)];
   }, [currentRecords]);
 
   const updateRecordFields = (id, patch) => {
     setWorkbookData((prev) => {
       if (!prev || !activeSheet || !prev.sheetsData[activeSheet]) return prev;
-      const updatedRecords = prev.sheetsData[activeSheet].records.map((item) =>
-        item.id === id ? calculateIncentiveRow({ ...item, ...patch }) : item
-      );
+      const updatedRecords = prev.sheetsData[activeSheet].records.map((item) => (item.id === id ? calculateIncentiveRow({ ...item, ...patch }) : item));
       return {
         ...prev,
         sheetsData: {
@@ -327,10 +236,7 @@ export default function App() {
 
   const handleRealisasiChange = (id, field, rawValue) => {
     if (angsData) return;
-    const numVal =
-      typeof rawValue === 'number'
-        ? Math.max(0, Math.round(rawValue) || 0)
-        : Math.max(0, Number(String(rawValue).replace(/[^\d]/g, '')) || 0);
+    const numVal = typeof rawValue === "number" ? Math.max(0, Math.round(rawValue) || 0) : Math.max(0, Number(String(rawValue).replace(/[^\d]/g, "")) || 0);
     updateRecordFields(id, { [field]: numVal });
   };
 
@@ -346,19 +252,14 @@ export default function App() {
     const totalTBunga = currentRecords.reduce((s, r) => s + r.tBunga, 0);
     const totalTunggakan = totalTPokok + totalTBunga;
 
-    const nplBakiDebet = currentRecords
-      .filter((r) => ['KL', 'D', 'M'].includes(r.kol))
-      .reduce((s, r) => s + r.bakiDebet, 0);
+    const nplBakiDebet = currentRecords.filter((r) => ["KL", "D", "M"].includes(r.kol)).reduce((s, r) => s + r.bakiDebet, 0);
     const nplRatio = totalBakiDebet > 0 ? (nplBakiDebet / totalBakiDebet) * 100 : 0;
 
     const totalPlanInsentif = currentRecords.reduce((s, r) => s + r.planTotal, 0);
     const totalRealPenerimaan = currentRecords.reduce((s, r) => s + r.penerimaan, 0);
-    const totalRealAngsuran = currentRecords.reduce(
-      (s, r) => s + r.angsuranPokok + r.angsuranBunga + r.denda,
-      0
-    );
+    const totalRealAngsuran = currentRecords.reduce((s, r) => s + r.angsuranPokok + r.angsuranBunga + r.denda, 0);
 
-    const byKol = ['L', 'DPK', 'KL', 'D', 'M'].map((k) => {
+    const byKol = ["L", "DPK", "KL", "D", "M"].map((k) => {
       const items = currentRecords.filter((r) => r.kol === k);
       const baki = items.reduce((s, r) => s + r.bakiDebet, 0);
       const tunggakan = items.reduce((s, r) => s + r.tPokok + r.tBunga, 0);
@@ -371,12 +272,8 @@ export default function App() {
       };
     });
 
-    const overdueCount = currentRecords.filter(
-      (r) => analyzeDueDate(r.tglJatuhTempo).status === 'overdue'
-    ).length;
-    const upcomingCount = currentRecords.filter(
-      (r) => analyzeDueDate(r.tglJatuhTempo).status === 'upcoming'
-    ).length;
+    const overdueCount = currentRecords.filter((r) => analyzeDueDate(r.tglJatuhTempo).status === "overdue").length;
+    const upcomingCount = currentRecords.filter((r) => analyzeDueDate(r.tglJatuhTempo).status === "upcoming").length;
 
     return {
       totalPlafond,
@@ -397,20 +294,16 @@ export default function App() {
 
   const filteredRecords = useMemo(() => {
     return currentRecords.filter((r) => {
-      if (kolFilter !== 'ALL' && r.kol !== kolFilter) return false;
-      if (aoFilter !== 'ALL' && r.ao !== aoFilter) return false;
+      if (kolFilter !== "ALL" && r.kol !== kolFilter) return false;
+      if (aoFilter !== "ALL" && r.ao !== aoFilter) return false;
 
       const due = analyzeDueDate(r.tglJatuhTempo);
-      if (dueFilter === 'OVERDUE' && due.status !== 'overdue') return false;
-      if (dueFilter === 'UPCOMING' && due.status !== 'upcoming') return false;
+      if (dueFilter === "OVERDUE" && due.status !== "overdue") return false;
+      if (dueFilter === "UPCOMING" && due.status !== "upcoming") return false;
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const match =
-          r.namaNasabah.toLowerCase().includes(q) ||
-          r.noRekening.toLowerCase().includes(q) ||
-          r.ao.toLowerCase().includes(q) ||
-          r.alamat.toLowerCase().includes(q);
+        const match = r.namaNasabah.toLowerCase().includes(q) || r.noRekening.toLowerCase().includes(q) || r.ao.toLowerCase().includes(q) || r.alamat.toLowerCase().includes(q);
         if (!match) return false;
       }
       return true;
@@ -439,7 +332,7 @@ export default function App() {
         angsuranBunga: 0,
         denda: 0,
         penerimaan: 0,
-      }
+      },
     );
   }, [filteredRecords]);
 
@@ -464,9 +357,7 @@ export default function App() {
       map[r.ao].realAngsuran += r.angsuranPokok + r.angsuranBunga + r.denda;
       map[r.ao].penerimaanFee += r.penerimaan;
     });
-    return Object.values(map).sort(
-      (a, b) => b.penerimaanFee - a.penerimaanFee || b.tunggakan - a.tunggakan
-    );
+    return Object.values(map).sort((a, b) => b.penerimaanFee - a.penerimaanFee || b.tunggakan - a.tunggakan);
   }, [currentRecords]);
 
   const aoTotals = useMemo(() => {
@@ -487,23 +378,19 @@ export default function App() {
         planFee: 0,
         realAngsuran: 0,
         penerimaanFee: 0,
-      }
+      },
     );
   }, [aoSummary]);
 
-  const maxAoFee = useMemo(
-    () => Math.max(1, ...aoSummary.map((a) => Math.max(a.penerimaanFee, a.planFee))),
-    [aoSummary]
-  );
+  const maxAoFee = useMemo(() => Math.max(1, ...aoSummary.map((a) => Math.max(a.penerimaanFee, a.planFee))), [aoSummary]);
 
-  const hasActiveFilters =
-    kolFilter !== 'ALL' || dueFilter !== 'ALL' || aoFilter !== 'ALL' || searchQuery.trim() !== '';
+  const hasActiveFilters = kolFilter !== "ALL" || dueFilter !== "ALL" || aoFilter !== "ALL" || searchQuery.trim() !== "";
 
   const resetFilters = () => {
-    setKolFilter('ALL');
-    setDueFilter('ALL');
-    setAoFilter('ALL');
-    setSearchQuery('');
+    setKolFilter("ALL");
+    setDueFilter("ALL");
+    setAoFilter("ALL");
+    setSearchQuery("");
   };
 
   const handleSelectSheet = (name) => {
@@ -520,16 +407,12 @@ export default function App() {
       <header className="w-full bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-700">
         <div className="w-full px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-sm bg-emerald-600 text-white flex items-center justify-center shrink-0">
-              <TrendingUp className="w-4 h-4" />
+            <div className="w-14 h-14 rounded-sm  flex items-center justify-center shrink-0">
+              <img src="/src/assets/logo bpr damara.png" />
             </div>
             <div className="min-w-0">
-              <span className="font-semibold text-sm text-white truncate block">
-                Monitoring Kredit &amp; Insentif
-              </span>
-              {workbookData && (
-                <p className="text-[11px] text-slate-400 truncate">{workbookData.fileName}</p>
-              )}
+              <span className="font-semibold text-sm text-white truncate block">Monitoring Kredit &amp; Insentif</span>
+              {workbookData && <p className="text-[11px] text-slate-400 truncate">{workbookData.fileName}</p>}
             </div>
           </div>
 
@@ -539,11 +422,7 @@ export default function App() {
                 type="button"
                 onClick={() => setIsExportOpen(true)}
                 disabled={currentRecords.length === 0 || aoSummary.length === 0}
-                title={
-                  currentRecords.length === 0
-                    ? 'Tidak ada data untuk diexport'
-                    : 'Preview dan unduh PDF'
-                }
+                title={currentRecords.length === 0 ? "Tidak ada data untuk diexport" : "Preview dan unduh PDF"}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-600 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -552,13 +431,8 @@ export default function App() {
             )}
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition focus-within:ring-2 focus-within:ring-emerald-300">
               <Upload className="w-3.5 h-3.5" />
-              <span>{workbookData ? 'Ganti File' : 'Upload Excel'}</span>
-              <input
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
+              <span>{workbookData ? "Ganti File" : "Upload Excel"}</span>
+              <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
             </label>
           </div>
         </div>
@@ -571,12 +445,7 @@ export default function App() {
               <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
               <span className="font-medium">{uploadError}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setUploadError('')}
-              className="p-1 rounded-sm bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer"
-              aria-label="Tutup pesan error"
-            >
+            <button type="button" onClick={() => setUploadError("")} className="p-1 rounded-sm bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer" aria-label="Tutup pesan error">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -591,31 +460,20 @@ export default function App() {
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
-              className={`w-full bg-white text-slate-900 rounded-sm border border-dashed p-6 sm:p-8 transition ${
-                isDragging ? 'border-emerald-600 bg-emerald-50' : 'border-slate-300'
-              }`}
+              className={`w-full bg-white text-slate-900 rounded-sm border border-dashed p-6 sm:p-8 transition ${isDragging ? "border-emerald-600 bg-emerald-50" : "border-slate-300"}`}
             >
               <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-sm bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center shrink-0">
                   <FileSpreadsheet className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-base sm:text-lg font-semibold text-slate-900">
-                    Upload Data Kredit
-                  </h1>
-                  <p className="text-sm text-slate-600 mt-1">
-                    Pilih file nominatif kredit atau tarik file ke area ini.
-                  </p>
+                  <h1 className="text-base sm:text-lg font-semibold text-slate-900">Upload Data Kredit</h1>
+                  <p className="text-sm text-slate-600 mt-1">Pilih file nominatif kredit atau tarik file ke area ini.</p>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <label className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer transition">
                       <Upload className="w-4 h-4" />
                       <span>Pilih File Excel</span>
-                      <input
-                        type="file"
-                        accept=".xlsx,.xls,.csv"
-                        onChange={handleFileUpload}
-                        className="hidden"
-                      />
+                      <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
                     </label>
                     <span className="text-xs text-slate-500">.xlsx, .xls, .csv</span>
                   </div>
@@ -629,45 +487,31 @@ export default function App() {
             <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <Building2 className="w-4 h-4 text-slate-500 shrink-0" />
-                <h2 className="text-sm font-semibold text-slate-900 truncate">
-                  {workbookData.sheetsData[activeSheet]?.metaTitle}
-                </h2>
-                {workbookData.sheetsData[activeSheet]?.metaPeriod && (
-                  <span className="text-xs text-slate-600 border-l border-slate-300 pl-2 whitespace-nowrap">
-                    {workbookData.sheetsData[activeSheet]?.metaPeriod}
-                  </span>
-                )}
+                <h2 className="text-sm font-semibold text-slate-900 truncate">{workbookData.sheetsData[activeSheet]?.metaTitle}</h2>
+                {workbookData.sheetsData[activeSheet]?.metaPeriod && <span className="text-xs text-slate-600 border-l border-slate-300 pl-2 whitespace-nowrap">{workbookData.sheetsData[activeSheet]?.metaPeriod}</span>}
               </div>
 
               <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-sm border border-slate-300 overflow-x-auto max-w-full">
                 {workbookData.sheetNames.map((name) => {
                   const count = workbookData.sheetsData[name]?.records.length || 0;
                   const active = activeSheet === name;
-                  const matchedCount = angsData
-                    ? angsSheetMatchMap.get(name)?.matchedAccounts || 0
-                    : 0;
+                  const matchedCount = angsData ? angsSheetMatchMap.get(name)?.matchedAccounts || 0 : 0;
                   return (
                     <button
                       key={name}
                       type="button"
                       onClick={() => handleSelectSheet(name)}
                       className={`px-2.5 py-1.5 rounded-sm text-xs font-semibold whitespace-nowrap transition cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 inline-flex items-center ${
-                        active
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                        active ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200"
                       }`}
                     >
                       {name.trim()}
-                      <span className={active ? 'text-slate-300 ml-1' : 'text-slate-500 ml-1'}>
-                        ({count})
-                      </span>
+                      <span className={active ? "text-slate-300 ml-1" : "text-slate-500 ml-1"}>({count})</span>
                       {matchedCount > 0 && (
                         <span
                           title={`${matchedCount} rekening cocok dengan data angsuran`}
                           className={`ml-1.5 inline-flex items-center px-1 py-0.5 rounded-sm border text-[10px] font-semibold ${
-                            active
-                              ? 'bg-emerald-900 text-emerald-200 border-emerald-700'
-                              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            active ? "bg-emerald-900 text-emerald-200 border-emerald-700" : "bg-emerald-50 text-emerald-800 border-emerald-200"
                           }`}
                         >
                           {matchedCount} cocok
@@ -703,14 +547,9 @@ export default function App() {
                   <span className="text-xs font-semibold text-slate-600">Total Baki Debet</span>
                   <span className="text-xs text-slate-500">{currentRecords.length} rek</span>
                 </div>
-                <p className="text-2xl font-semibold text-slate-900 mt-2">
-                  {formatCompactRp(summary.totalBakiDebet)}
-                </p>
+                <p className="text-2xl font-semibold text-slate-900 mt-2">{formatCompactRp(summary.totalBakiDebet)}</p>
                 <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
-                  Plafond:{' '}
-                  <span className="font-semibold text-slate-900">
-                    {formatCompactRp(summary.totalPlafond)}
-                  </span>
+                  Plafond: <span className="font-semibold text-slate-900">{formatCompactRp(summary.totalPlafond)}</span>
                 </p>
               </div>
 
@@ -718,24 +557,11 @@ export default function App() {
               <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-600">Rasio NPL (KL+D+M)</span>
-                  <AlertTriangle
-                    className={`w-4 h-4 ${
-                      summary.nplRatio > 5 ? 'text-rose-600' : 'text-emerald-700'
-                    }`}
-                  />
+                  <AlertTriangle className={`w-4 h-4 ${summary.nplRatio > 5 ? "text-rose-600" : "text-emerald-700"}`} />
                 </div>
-                <p
-                  className={`text-2xl font-semibold mt-2 ${
-                    summary.nplRatio > 5 ? 'text-rose-700' : 'text-emerald-700'
-                  }`}
-                >
-                  {formatPercentId(summary.nplRatio, 2)}
-                </p>
+                <p className={`text-2xl font-semibold mt-2 ${summary.nplRatio > 5 ? "text-rose-700" : "text-emerald-700"}`}>{formatPercentId(summary.nplRatio, 2)}</p>
                 <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
-                  Baki bermasalah:{' '}
-                  <span className="font-semibold text-slate-900">
-                    {formatCompactRp(summary.nplBakiDebet)}
-                  </span>
+                  Baki bermasalah: <span className="font-semibold text-slate-900">{formatCompactRp(summary.nplBakiDebet)}</span>
                 </p>
               </div>
 
@@ -745,20 +571,16 @@ export default function App() {
                   <span className="text-xs font-semibold text-slate-600">Total Tunggakan</span>
                   <CalendarClock className="w-4 h-4 text-amber-700" />
                 </div>
-                <p className="text-2xl font-semibold text-slate-900 mt-2">
-                  {formatCompactRp(summary.totalTunggakan)}
-                </p>
+                <p className="text-2xl font-semibold text-slate-900 mt-2">{formatCompactRp(summary.totalTunggakan)}</p>
                 <div className="mt-2 pt-2 border-t border-slate-200 flex flex-wrap items-center gap-1.5 text-xs">
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab('monitoring');
-                      setDueFilter(dueFilter === 'OVERDUE' ? 'ALL' : 'OVERDUE');
+                      setActiveTab("monitoring");
+                      setDueFilter(dueFilter === "OVERDUE" ? "ALL" : "OVERDUE");
                     }}
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border font-semibold transition cursor-pointer ${
-                      dueFilter === 'OVERDUE'
-                        ? 'bg-rose-700 text-white border-rose-800'
-                        : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                      dueFilter === "OVERDUE" ? "bg-rose-700 text-white border-rose-800" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"
                     }`}
                   >
                     {summary.overdueCount} lewat tempo
@@ -766,13 +588,11 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab('monitoring');
-                      setDueFilter(dueFilter === 'UPCOMING' ? 'ALL' : 'UPCOMING');
+                      setActiveTab("monitoring");
+                      setDueFilter(dueFilter === "UPCOMING" ? "ALL" : "UPCOMING");
                     }}
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border font-semibold transition cursor-pointer ${
-                      dueFilter === 'UPCOMING'
-                        ? 'bg-amber-600 text-white border-amber-700'
-                        : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                      dueFilter === "UPCOMING" ? "bg-amber-600 text-white border-amber-700" : "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100"
                     }`}
                   >
                     {summary.upcomingCount} ≤ 30 hari
@@ -786,19 +606,11 @@ export default function App() {
                   <span className="text-xs font-semibold text-slate-600">Penerimaan Fee AO</span>
                   <Wallet className="w-4 h-4 text-emerald-700" />
                 </div>
-                <p className="text-2xl font-semibold text-emerald-700 mt-2">
-                  {formatCompactRp(summary.totalRealPenerimaan)}
-                </p>
+                <p className="text-2xl font-semibold text-emerald-700 mt-2">{formatCompactRp(summary.totalRealPenerimaan)}</p>
                 <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
-                  Realisasi tagih:{' '}
-                  <span className="font-semibold text-slate-900">
-                    {formatCompactRp(summary.totalRealAngsuran)}
-                  </span>
+                  Realisasi tagih: <span className="font-semibold text-slate-900">{formatCompactRp(summary.totalRealAngsuran)}</span>
                   <span className="block mt-0.5">
-                    Rencana:{' '}
-                    <span className="font-semibold text-slate-900">
-                      {formatCompactRp(summary.totalPlanInsentif)}
-                    </span>
+                    Rencana: <span className="font-semibold text-slate-900">{formatCompactRp(summary.totalPlanInsentif)}</span>
                   </span>
                 </p>
               </div>
@@ -807,13 +619,11 @@ export default function App() {
             {/* Kolektibilitas */}
             <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Komposisi Portofolio per KOL
-                </h3>
-                {kolFilter !== 'ALL' && (
+                <h3 className="text-sm font-semibold text-slate-900">Komposisi Portofolio per KOL</h3>
+                {kolFilter !== "ALL" && (
                   <button
                     type="button"
-                    onClick={() => setKolFilter('ALL')}
+                    onClick={() => setKolFilter("ALL")}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-sm border border-slate-300 transition cursor-pointer"
                   >
                     <X className="w-3 h-3" /> Reset KOL ({kolFilter})
@@ -828,12 +638,12 @@ export default function App() {
                     <button
                       key={item.kol}
                       type="button"
-                      onClick={() => setKolFilter(kolFilter === item.kol ? 'ALL' : item.kol)}
+                      onClick={() => setKolFilter(kolFilter === item.kol ? "ALL" : item.kol)}
                       style={{ width: `${item.pct}%`, backgroundColor: KOL_META[item.kol].hex }}
                       className="h-full transition-all hover:opacity-85 cursor-pointer"
                       title={`${KOL_META[item.kol].name}: ${formatPercentId(item.pct, 1)} (${formatRp(item.baki)})`}
                     />
-                  ) : null
+                  ) : null,
                 )}
               </div>
 
@@ -846,24 +656,14 @@ export default function App() {
                     <button
                       key={item.kol}
                       type="button"
-                      onClick={() => setKolFilter(selected ? 'ALL' : item.kol)}
-                      className={`p-3 rounded-sm border text-left transition cursor-pointer ${
-                        selected
-                          ? 'border-slate-900 bg-slate-100 text-slate-900'
-                          : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50'
-                      }`}
+                      onClick={() => setKolFilter(selected ? "ALL" : item.kol)}
+                      className={`p-3 rounded-sm border text-left transition cursor-pointer ${selected ? "border-slate-900 bg-slate-100 text-slate-900" : "border-slate-200 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50"}`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`text-xs font-semibold px-1.5 py-0.5 rounded-sm border ${meta.badge}`}
-                        >
-                          {item.kol}
-                        </span>
+                        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-sm border ${meta.badge}`}>{item.kol}</span>
                         <span className="text-xs text-slate-500">{item.count} rek</span>
                       </div>
-                      <p className="text-sm font-semibold text-slate-900 mt-2">
-                        {formatCompactRp(item.baki)}
-                      </p>
+                      <p className="text-sm font-semibold text-slate-900 mt-2">{formatCompactRp(item.baki)}</p>
                       <div className="flex items-center justify-between text-[11px] text-slate-600 mt-1">
                         <span>{formatPercentId(item.pct, 1)}</span>
                         <span>Tgk {formatCompactRp(item.tunggakan)}</span>
@@ -881,33 +681,27 @@ export default function App() {
                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-sm border border-slate-300 w-fit max-w-full overflow-x-auto">
                   <button
                     type="button"
-                    onClick={() => setActiveTab('monitoring')}
+                    onClick={() => setActiveTab("monitoring")}
                     className={`px-3 py-1.5 rounded-sm text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
-                      activeTab === 'monitoring'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+                      activeTab === "monitoring" ? "bg-slate-900 text-white" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900"
                     }`}
                   >
                     Monitoring Kredit &amp; Jatuh Tempo
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('insentif')}
+                    onClick={() => setActiveTab("insentif")}
                     className={`px-3 py-1.5 rounded-sm text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
-                      activeTab === 'insentif'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+                      activeTab === "insentif" ? "bg-slate-900 text-white" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900"
                     }`}
                   >
                     Kalkulator Insentif
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('ao')}
+                    onClick={() => setActiveTab("ao")}
                     className={`px-3 py-1.5 rounded-sm text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer tabular-nums ${
-                      activeTab === 'ao'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+                      activeTab === "ao" ? "bg-slate-900 text-white" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900"
                     }`}
                   >
                     Rekap AO ({aoSummary.length})
@@ -915,7 +709,7 @@ export default function App() {
                 </div>
 
                 {/* Search & Filters */}
-                {activeTab !== 'ao' && (
+                {activeTab !== "ao" && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs text-slate-500 tabular-nums">
                       {filteredRecords.length} / {currentRecords.length} rek
@@ -929,7 +723,7 @@ export default function App() {
                     >
                       {aoOptions.map((ao) => (
                         <option key={ao} value={ao} className="bg-white text-slate-900">
-                          {ao === 'ALL' ? 'Semua AO / PJ' : ao}
+                          {ao === "ALL" ? "Semua AO / PJ" : ao}
                         </option>
                       ))}
                     </select>
@@ -963,7 +757,7 @@ export default function App() {
                       {searchQuery && (
                         <button
                           type="button"
-                          onClick={() => setSearchQuery('')}
+                          onClick={() => setSearchQuery("")}
                           aria-label="Hapus pencarian"
                           className="absolute right-1.5 top-1.5 p-0.5 rounded-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100 bg-white cursor-pointer"
                         >
@@ -987,7 +781,7 @@ export default function App() {
               </div>
 
               {/* TAB 1: MONITORING */}
-              {activeTab === 'monitoring' && (
+              {activeTab === "monitoring" && (
                 <div className="w-full overflow-x-auto bg-white">
                   <table className="w-full text-sm text-left tabular-nums border-collapse">
                     <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
@@ -1005,10 +799,7 @@ export default function App() {
                     <tbody className="divide-y divide-slate-200 bg-white text-slate-900">
                       {filteredRecords.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={8}
-                            className="px-6 py-12 text-center text-slate-600 text-sm bg-white"
-                          >
+                          <td colSpan={8} className="px-6 py-12 text-center text-slate-600 text-sm bg-white">
                             Tidak ada data rekening yang cocok dengan filter saat ini.
                           </td>
                         </tr>
@@ -1017,11 +808,7 @@ export default function App() {
                           const due = analyzeDueDate(r.tglJatuhTempo);
                           const meta = KOL_META[r.kol] || KOL_META.L;
                           return (
-                            <tr
-                              key={r.id}
-                              onClick={() => setSelectedRowId(r.id)}
-                              className="bg-white hover:bg-emerald-50/60 transition cursor-pointer"
-                            >
+                            <tr key={r.id} onClick={() => setSelectedRowId(r.id)} className="bg-white hover:bg-emerald-50/60 transition cursor-pointer">
                               <td className="px-5 py-3.5">
                                 <div className="font-semibold text-slate-900">{r.namaNasabah}</div>
                                 <div className="text-xs text-slate-600 truncate max-w-md xl:max-w-xl">
@@ -1029,31 +816,19 @@ export default function App() {
                                 </div>
                               </td>
                               <td className="px-4 py-3.5">
-                                <span
-                                  className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-sm border ${meta.badge}`}
-                                >
-                                  {r.kol}
-                                </span>
+                                <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-sm border ${meta.badge}`}>{r.kol}</span>
                               </td>
                               <td className="px-4 py-3.5">
                                 <div className="font-semibold text-slate-900">{r.tglJatuhTempo}</div>
                                 <DueStatusBadge due={due} />
                               </td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-slate-900">
-                                {formatRp(r.bakiDebet)}
-                              </td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-rose-700">
-                                {formatRp(r.tPokok)}
-                              </td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-amber-800">
-                                {formatRp(r.tBunga)}
-                              </td>
+                              <td className="px-4 py-3.5 text-right font-semibold text-slate-900">{formatRp(r.bakiDebet)}</td>
+                              <td className="px-4 py-3.5 text-right font-semibold text-rose-700">{formatRp(r.tPokok)}</td>
+                              <td className="px-4 py-3.5 text-right font-semibold text-amber-800">{formatRp(r.tBunga)}</td>
                               <td className="px-4 py-3.5 text-center text-xs font-semibold text-slate-600">
                                 {r.ftp}x / {r.ftb}x
                               </td>
-                              <td className="px-5 py-3.5 text-xs font-semibold text-slate-900">
-                                {r.ao}
-                              </td>
+                              <td className="px-5 py-3.5 text-xs font-semibold text-slate-900">{r.ao}</td>
                             </tr>
                           );
                         })
@@ -1065,15 +840,9 @@ export default function App() {
                           <td colSpan={3} className="px-5 py-3 text-xs text-slate-600">
                             Total ({filteredRecords.length} Rekening)
                           </td>
-                          <td className="px-4 py-3 text-right text-slate-900">
-                            {formatRp(filteredTotals.bakiDebet)}
-                          </td>
-                          <td className="px-4 py-3 text-right text-rose-700">
-                            {formatRp(filteredTotals.tPokok)}
-                          </td>
-                          <td className="px-4 py-3 text-right text-amber-800">
-                            {formatRp(filteredTotals.tBunga)}
-                          </td>
+                          <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.bakiDebet)}</td>
+                          <td className="px-4 py-3 text-right text-rose-700">{formatRp(filteredTotals.tPokok)}</td>
+                          <td className="px-4 py-3 text-right text-amber-800">{formatRp(filteredTotals.tBunga)}</td>
                           <td colSpan={2} />
                         </tr>
                       </tfoot>
@@ -1083,21 +852,15 @@ export default function App() {
               )}
 
               {/* TAB 2: KALKULATOR INSENTIF */}
-              {activeTab === 'insentif' && (
+              {activeTab === "insentif" && (
                 <div className="w-full bg-white">
                   <div
                     className={`px-4 py-2.5 border-b text-xs flex flex-wrap items-center justify-between gap-2 ${
-                      angsData && activeSheetMatchedAccounts === 0
-                        ? 'bg-amber-50 border-amber-200 text-amber-950'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                      angsData && activeSheetMatchedAccounts === 0 ? "bg-amber-50 border-amber-200 text-amber-950" : "bg-emerald-50 border-emerald-200 text-emerald-950"
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      {angsData && activeSheetMatchedAccounts === 0 ? (
-                        <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
-                      ) : (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                      )}
+                      {angsData && activeSheetMatchedAccounts === 0 ? <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />}
                       {angsData ? (
                         activeSheetMatchedAccounts > 0 ? (
                           <span>
@@ -1106,9 +869,7 @@ export default function App() {
                         ) : (
                           <span>
                             Sheet <strong>{activeSheet}</strong> tidak memiliki rekening cocok.
-                            {matchedAccountCount > 0
-                              ? ' Pilih tab bertanda “cocok”.'
-                              : ' Periksa file kredit.'}
+                            {matchedAccountCount > 0 ? " Pilih tab bertanda “cocok”." : " Periksa file kredit."}
                           </span>
                         )
                       ) : (
@@ -1116,29 +877,10 @@ export default function App() {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3 tabular-nums">
-                      <span
-                        className={
-                          angsData && activeSheetMatchedAccounts === 0
-                            ? 'text-amber-900'
-                            : 'text-emerald-900'
-                        }
-                      >
-                        Realisasi:{' '}
-                        <strong>
-                          {formatRp(
-                            filteredTotals.angsuranPokok +
-                              filteredTotals.angsuranBunga +
-                              filteredTotals.denda
-                          )}
-                        </strong>
+                      <span className={angsData && activeSheetMatchedAccounts === 0 ? "text-amber-900" : "text-emerald-900"}>
+                        Realisasi: <strong>{formatRp(filteredTotals.angsuranPokok + filteredTotals.angsuranBunga + filteredTotals.denda)}</strong>
                       </span>
-                      <span
-                        className={`font-semibold bg-white/80 px-2 py-0.5 rounded-sm border ${
-                          angsData && activeSheetMatchedAccounts === 0
-                            ? 'text-amber-900 border-amber-200'
-                            : 'text-emerald-900 border-emerald-200'
-                        }`}
-                      >
+                      <span className={`font-semibold bg-white/80 px-2 py-0.5 rounded-sm border ${angsData && activeSheetMatchedAccounts === 0 ? "text-amber-900 border-amber-200" : "text-emerald-900 border-emerald-200"}`}>
                         Fee: {formatRp(filteredTotals.penerimaan)}
                       </span>
                     </div>
@@ -1147,16 +889,12 @@ export default function App() {
                   {/* Referensi Tarif Insentif per KOL */}
                   <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 tabular-nums">
                     <span className="font-semibold text-slate-900 mr-1">Tarif:</span>
-                    {['M', 'D', 'KL', 'DPK', 'L'].map((k) => {
+                    {["M", "D", "KL", "DPK", "L"].map((k) => {
                       const r = INCENTIVE_RATES[k];
                       const m = KOL_META[k];
                       return (
-                        <span
-                          key={k}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border font-semibold ${m.badge}`}
-                        >
-                          <strong>{k}</strong>: {formatPercentId(r.realPokok * 100, 1)} (Denda{' '}
-                          {formatPercentId(r.realDenda * 100, 0)})
+                        <span key={k} className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border font-semibold ${m.badge}`}>
+                          <strong>{k}</strong>: {formatPercentId(r.realPokok * 100, 1)} (Denda {formatPercentId(r.realDenda * 100, 0)})
                         </span>
                       );
                     })}
@@ -1166,28 +904,19 @@ export default function App() {
                     <table className="w-full text-sm text-left tabular-nums border-collapse">
                       <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                         <tr>
-                          <th className="px-5 py-3.5 font-semibold min-w-[220px]">
-                            Nasabah &amp; Tarif KOL
-                          </th>
-                          <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">
-                            Target Fee
-                          </th>
+                          <th className="px-5 py-3.5 font-semibold min-w-[220px]">Nasabah &amp; Tarif KOL</th>
+                          <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">Target Fee</th>
                           <th className="px-4 py-3.5 font-semibold text-right">Realisasi Pokok</th>
                           <th className="px-4 py-3.5 font-semibold text-right">Realisasi Bunga</th>
                           <th className="px-4 py-3.5 font-semibold text-right">Denda</th>
-                          <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">
-                            Fee Diterima
-                          </th>
+                          <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">Fee Diterima</th>
                           <th className="px-5 py-3.5 font-semibold whitespace-nowrap">PJ / AO</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 bg-white text-slate-900">
                         {filteredRecords.length === 0 ? (
                           <tr>
-                            <td
-                              colSpan={7}
-                              className="px-6 py-12 text-center text-slate-600 text-sm bg-white"
-                            >
+                            <td colSpan={7} className="px-6 py-12 text-center text-slate-600 text-sm bg-white">
                               Tidak ada data rekening yang cocok dengan filter saat ini.
                             </td>
                           </tr>
@@ -1198,33 +927,33 @@ export default function App() {
                             const rowRealTotal = r.angsuranPokok + r.angsuranBunga + r.denda;
                             const realisasiFields = [
                               {
-                                key: 'angsuranPokok',
+                                key: "angsuranPokok",
                                 ariaLabel: `Realisasi Pokok ${r.namaNasabah}`,
                                 value: r.angsuranPokok,
                                 hintLabel: `Tgk: ${formatRp(r.tPokok)}`,
                                 targetAmount: r.tPokok,
-                                fillTitle: 'Isi sesuai tunggakan pokok',
+                                fillTitle: "Isi sesuai tunggakan pokok",
                                 feeAmount: r.realFeePokok,
-                                widthClass: 'w-44',
+                                widthClass: "w-44",
                               },
                               {
-                                key: 'angsuranBunga',
+                                key: "angsuranBunga",
                                 ariaLabel: `Realisasi Bunga ${r.namaNasabah}`,
                                 value: r.angsuranBunga,
                                 hintLabel: `Tgk: ${formatRp(r.tBunga)}`,
                                 targetAmount: r.tBunga,
-                                fillTitle: 'Isi sesuai tunggakan bunga',
+                                fillTitle: "Isi sesuai tunggakan bunga",
                                 feeAmount: r.realFeeBunga,
-                                widthClass: 'w-44',
+                                widthClass: "w-44",
                               },
                               {
-                                key: 'denda',
+                                key: "denda",
                                 ariaLabel: `Realisasi Denda ${r.namaNasabah}`,
                                 value: r.denda,
                                 hintLabel: `Denda ${formatPercentId(rate.realDenda * 100, 0)}`,
                                 targetAmount: 0,
                                 feeAmount: r.realFeeDenda,
-                                widthClass: 'w-40',
+                                widthClass: "w-40",
                               },
                             ];
                             return (
@@ -1232,9 +961,7 @@ export default function App() {
                                 <td className="px-5 py-3.5">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-semibold text-slate-900">{r.namaNasabah}</span>
-                                    <span
-                                      className={`text-xs font-semibold px-2 py-0.5 rounded-sm border ${meta.badge}`}
-                                    >
+                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-sm border ${meta.badge}`}>
                                       {r.kol} • {formatPercentId(rate.realPokok * 100, 1)}
                                     </span>
                                   </div>
@@ -1243,23 +970,15 @@ export default function App() {
                                   </div>
                                 </td>
                                 <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                                  <div className="text-slate-600 font-semibold">
-                                    {formatRp(r.planTotal)}
-                                  </div>
-                                  {r.planTotal > 0 && (
-                                    <div className="text-[11px] text-slate-500 mt-1">
-                                      Tarif {formatPercentId(rate.planPokok * 100, 1)}
-                                    </div>
-                                  )}
+                                  <div className="text-slate-600 font-semibold">{formatRp(r.planTotal)}</div>
+                                  {r.planTotal > 0 && <div className="text-[11px] text-slate-500 mt-1">Tarif {formatPercentId(rate.planPokok * 100, 1)}</div>}
                                 </td>
                                 {realisasiFields.map((fieldCfg) => (
                                   <RealisasiInputCell
                                     key={fieldCfg.key}
                                     ariaLabel={fieldCfg.ariaLabel}
                                     value={fieldCfg.value}
-                                    onChange={(val) =>
-                                      handleRealisasiChange(r.id, fieldCfg.key, val)
-                                    }
+                                    onChange={(val) => handleRealisasiChange(r.id, fieldCfg.key, val)}
                                     hintLabel={fieldCfg.hintLabel}
                                     targetAmount={fieldCfg.targetAmount}
                                     fillTitle={fieldCfg.fillTitle}
@@ -1269,9 +988,7 @@ export default function App() {
                                   />
                                 ))}
                                 <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                                  <div className="font-semibold text-emerald-700">
-                                    {formatRp(r.penerimaan)}
-                                  </div>
+                                  <div className="font-semibold text-emerald-700">{formatRp(r.penerimaan)}</div>
                                   {rowRealTotal > 0 && (
                                     <div className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-slate-600">
                                       <span>Tagih: {formatRp(rowRealTotal)}</span>
@@ -1289,9 +1006,7 @@ export default function App() {
                                     </div>
                                   )}
                                 </td>
-                                <td className="px-5 py-3.5 text-xs font-semibold text-slate-900 whitespace-nowrap">
-                                  {r.ao}
-                                </td>
+                                <td className="px-5 py-3.5 text-xs font-semibold text-slate-900 whitespace-nowrap">{r.ao}</td>
                               </tr>
                             );
                           })
@@ -1300,24 +1015,12 @@ export default function App() {
                       {filteredRecords.length > 0 && (
                         <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums">
                           <tr>
-                            <td className="px-5 py-3 text-xs text-slate-600">
-                              Total ({filteredRecords.length} Rekening)
-                            </td>
-                            <td className="px-4 py-3 text-right text-slate-600">
-                              {formatRp(filteredTotals.planTotal)}
-                            </td>
-                            <td className="px-4 py-3 text-right text-slate-900">
-                              {formatRp(filteredTotals.angsuranPokok)}
-                            </td>
-                            <td className="px-4 py-3 text-right text-slate-900">
-                              {formatRp(filteredTotals.angsuranBunga)}
-                            </td>
-                            <td className="px-4 py-3 text-right text-slate-900">
-                              {formatRp(filteredTotals.denda)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-semibold text-emerald-700">
-                              {formatRp(filteredTotals.penerimaan)}
-                            </td>
+                            <td className="px-5 py-3 text-xs text-slate-600">Total ({filteredRecords.length} Rekening)</td>
+                            <td className="px-4 py-3 text-right text-slate-600">{formatRp(filteredTotals.planTotal)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.angsuranPokok)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.angsuranBunga)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.denda)}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-emerald-700">{formatRp(filteredTotals.penerimaan)}</td>
                             <td />
                           </tr>
                         </tfoot>
@@ -1328,15 +1031,13 @@ export default function App() {
               )}
 
               {/* TAB 3: REKAP & GRAFIK AO */}
-              {activeTab === 'ao' && (
+              {activeTab === "ao" && (
                 <div className="w-full p-4 space-y-4 bg-white text-slate-900 tabular-nums">
                   <div className="w-full bg-slate-50 border border-slate-200 rounded-sm p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2">
                         <BarChart3 className="w-4 h-4 text-slate-500" />
-                        <h4 className="text-sm font-semibold text-slate-900">
-                          Fee Diterima vs Rencana per AO
-                        </h4>
+                        <h4 className="text-sm font-semibold text-slate-900">Fee Diterima vs Rencana per AO</h4>
                       </div>
                       <div className="flex items-center gap-3 text-xs">
                         <span className="inline-flex items-center gap-1.5 text-emerald-800">
@@ -1362,31 +1063,19 @@ export default function App() {
                                   type="button"
                                   onClick={() => {
                                     setAoFilter(ao.ao);
-                                    setActiveTab('monitoring');
+                                    setActiveTab("monitoring");
                                   }}
                                   className="font-semibold text-slate-900 hover:text-emerald-700 bg-transparent cursor-pointer text-left"
                                 >
-                                  {ao.ao}{' '}
-                                  <span className="text-slate-600 font-normal">
-                                    ({ao.nasabahCount} rek)
-                                  </span>
+                                  {ao.ao} <span className="text-slate-600 font-normal">({ao.nasabahCount} rek)</span>
                                 </button>
                                 <span className="font-semibold text-emerald-800">
-                                  {formatRp(ao.penerimaanFee)}{' '}
-                                  <span className="text-slate-600 font-normal">
-                                    / {formatCompactRp(ao.planFee)}
-                                  </span>
+                                  {formatRp(ao.penerimaanFee)} <span className="text-slate-600 font-normal">/ {formatCompactRp(ao.planFee)}</span>
                                 </span>
                               </div>
                               <div className="relative h-2.5 bg-slate-200 rounded-sm overflow-hidden">
-                                <div
-                                  style={{ width: `${planPct}%` }}
-                                  className="absolute inset-y-0 left-0 bg-slate-400/80 rounded-sm"
-                                />
-                                <div
-                                  style={{ width: `${realPct}%` }}
-                                  className="relative z-10 h-full bg-emerald-600 rounded-sm transition-all"
-                                />
+                                <div style={{ width: `${planPct}%` }} className="absolute inset-y-0 left-0 bg-slate-400/80 rounded-sm" />
+                                <div style={{ width: `${realPct}%` }} className="relative z-10 h-full bg-emerald-600 rounded-sm transition-all" />
                               </div>
                             </div>
                           );
@@ -1423,7 +1112,7 @@ export default function App() {
                                   type="button"
                                   onClick={() => {
                                     setAoFilter(ao.ao);
-                                    setActiveTab('monitoring');
+                                    setActiveTab("monitoring");
                                   }}
                                   className="inline-flex items-center gap-2 text-slate-900 hover:text-emerald-700 bg-transparent cursor-pointer"
                                 >
@@ -1431,24 +1120,12 @@ export default function App() {
                                   {ao.ao}
                                 </button>
                               </td>
-                              <td className="px-4 py-3 text-center font-semibold text-slate-900">
-                                {ao.nasabahCount}
-                              </td>
-                              <td className="px-4 py-3 text-right text-slate-900">
-                                {formatRp(ao.bakiDebet)}
-                              </td>
-                              <td className="px-4 py-3 text-right text-rose-700 font-semibold">
-                                {formatRp(ao.tunggakan)}
-                              </td>
-                              <td className="px-4 py-3 text-right text-slate-600 font-medium">
-                                {formatRp(ao.planFee)}
-                              </td>
-                              <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                                {formatRp(ao.realAngsuran)}
-                              </td>
-                              <td className="px-4 py-3 text-right font-semibold text-emerald-700">
-                                {formatRp(ao.penerimaanFee)}
-                              </td>
+                              <td className="px-4 py-3 text-center font-semibold text-slate-900">{ao.nasabahCount}</td>
+                              <td className="px-4 py-3 text-right text-slate-900">{formatRp(ao.bakiDebet)}</td>
+                              <td className="px-4 py-3 text-right text-rose-700 font-semibold">{formatRp(ao.tunggakan)}</td>
+                              <td className="px-4 py-3 text-right text-slate-600 font-medium">{formatRp(ao.planFee)}</td>
+                              <td className="px-4 py-3 text-right font-semibold text-slate-900">{formatRp(ao.realAngsuran)}</td>
+                              <td className="px-4 py-3 text-right font-semibold text-emerald-700">{formatRp(ao.penerimaanFee)}</td>
                             </tr>
                           ))
                         )}
@@ -1456,27 +1133,13 @@ export default function App() {
                       {aoSummary.length > 0 && (
                         <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums">
                           <tr>
-                            <td className="px-4 py-3 text-xs text-slate-600">
-                              Total ({aoSummary.length} AO)
-                            </td>
-                            <td className="px-4 py-3 text-center text-slate-900">
-                              {aoTotals.nasabahCount}
-                            </td>
-                            <td className="px-4 py-3 text-right text-slate-900">
-                              {formatRp(aoTotals.bakiDebet)}
-                            </td>
-                            <td className="px-4 py-3 text-right text-rose-700">
-                              {formatRp(aoTotals.tunggakan)}
-                            </td>
-                            <td className="px-4 py-3 text-right text-slate-600">
-                              {formatRp(aoTotals.planFee)}
-                            </td>
-                            <td className="px-4 py-3 text-right text-slate-900">
-                              {formatRp(aoTotals.realAngsuran)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-semibold text-emerald-700">
-                              {formatRp(aoTotals.penerimaanFee)}
-                            </td>
+                            <td className="px-4 py-3 text-xs text-slate-600">Total ({aoSummary.length} AO)</td>
+                            <td className="px-4 py-3 text-center text-slate-900">{aoTotals.nasabahCount}</td>
+                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(aoTotals.bakiDebet)}</td>
+                            <td className="px-4 py-3 text-right text-rose-700">{formatRp(aoTotals.tunggakan)}</td>
+                            <td className="px-4 py-3 text-right text-slate-600">{formatRp(aoTotals.planFee)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(aoTotals.realAngsuran)}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-emerald-700">{formatRp(aoTotals.penerimaanFee)}</td>
                           </tr>
                         </tfoot>
                       )}
@@ -1491,27 +1154,13 @@ export default function App() {
 
       {/* Drawer Detail Nasabah */}
       {selectedRow && (
-        <div
-          onClick={() => setSelectedRowId(null)}
-          className="fixed inset-0 z-40 bg-slate-950/50 flex justify-end"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white text-slate-900 h-full shadow-lg p-6 flex flex-col justify-between overflow-y-auto tabular-nums"
-          >
+        <div onClick={() => setSelectedRowId(null)} className="fixed inset-0 z-40 bg-slate-950/50 flex justify-end">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-white text-slate-900 h-full shadow-lg p-6 flex flex-col justify-between overflow-y-auto tabular-nums">
             <div>
               <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
                 <div>
-                  <span
-                    className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-sm border ${
-                      (KOL_META[selectedRow.kol] || KOL_META.L).badge
-                    }`}
-                  >
-                    KOL {selectedRow.kol}
-                  </span>
-                  <h3 className="text-lg font-semibold text-slate-900 mt-2">
-                    {selectedRow.namaNasabah}
-                  </h3>
+                  <span className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-sm border ${(KOL_META[selectedRow.kol] || KOL_META.L).badge}`}>KOL {selectedRow.kol}</span>
+                  <h3 className="text-lg font-semibold text-slate-900 mt-2">{selectedRow.namaNasabah}</h3>
                   <p className="text-xs text-slate-600">No. Rek: {selectedRow.noRekening}</p>
                 </div>
                 <button
@@ -1528,9 +1177,7 @@ export default function App() {
                 <div className="bg-slate-50 rounded-sm p-3 border border-slate-200">
                   <p className="text-xs font-semibold text-slate-600">Alamat &amp; AO</p>
                   <p className="font-medium text-slate-900 mt-1">{selectedRow.alamat}</p>
-                  <p className="text-xs font-semibold text-emerald-800 mt-1.5">
-                    PJ / Account Officer: {selectedRow.ao}
-                  </p>
+                  <p className="text-xs font-semibold text-emerald-800 mt-1.5">PJ / Account Officer: {selectedRow.ao}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -1539,9 +1186,7 @@ export default function App() {
                     <p className="font-semibold text-slate-900 mt-0.5">{selectedRow.tglRealisasi}</p>
                   </div>
                   <div className="bg-slate-50 rounded-sm p-3 border border-slate-200">
-                    <p className="text-xs text-slate-600">
-                      Jatuh Tempo (JKW {selectedRow.jkw})
-                    </p>
+                    <p className="text-xs text-slate-600">Jatuh Tempo (JKW {selectedRow.jkw})</p>
                     <p className="font-semibold text-slate-900 mt-0.5">{selectedRow.tglJatuhTempo}</p>
                     <DueStatusBadge due={analyzeDueDate(selectedRow.tglJatuhTempo)} />
                   </div>
@@ -1550,15 +1195,11 @@ export default function App() {
                 <div className="border border-slate-200 rounded-sm divide-y divide-slate-200 bg-white">
                   <div className="flex justify-between px-4 py-2.5">
                     <span className="text-slate-600">Plafond</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatRp(selectedRow.plafond)}
-                    </span>
+                    <span className="font-semibold text-slate-900">{formatRp(selectedRow.plafond)}</span>
                   </div>
                   <div className="flex justify-between px-4 py-2.5">
                     <span className="text-slate-600">Baki Debet</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatRp(selectedRow.bakiDebet)}
-                    </span>
+                    <span className="font-semibold text-slate-900">{formatRp(selectedRow.bakiDebet)}</span>
                   </div>
                   <div className="flex justify-between px-4 py-2.5">
                     <span className="text-slate-600">Tunggakan Pokok ({selectedRow.ftp}x)</span>
@@ -1570,9 +1211,7 @@ export default function App() {
                   </div>
                   <div className="flex justify-between px-4 py-2.5 bg-emerald-50">
                     <span className="font-semibold text-emerald-950">Fee Diterima</span>
-                    <span className="font-semibold text-emerald-800">
-                      {formatRp(selectedRow.penerimaan)}
-                    </span>
+                    <span className="font-semibold text-emerald-800">{formatRp(selectedRow.penerimaan)}</span>
                   </div>
                 </div>
               </div>
@@ -1581,7 +1220,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setActiveTab('insentif');
+                setActiveTab("insentif");
                 setSearchQuery(selectedRow.namaNasabah);
                 setSelectedRowId(null);
               }}
@@ -1593,14 +1232,7 @@ export default function App() {
         </div>
       )}
 
-      <ExportPdfModal
-        open={isExportOpen}
-        onClose={() => setIsExportOpen(false)}
-        aoSummary={aoSummary}
-        sheetName={activeSheet}
-        sourceFileName={workbookData?.fileName || ''}
-        period={angsData?.period || ''}
-      />
+      <ExportPdfModal open={isExportOpen} onClose={() => setIsExportOpen(false)} aoSummary={aoSummary} sheetName={activeSheet} sourceFileName={workbookData?.fileName || ""} period={angsData?.period || ""} />
     </div>
   );
 }
