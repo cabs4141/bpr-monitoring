@@ -6,6 +6,7 @@ import CurrencyInput from "./components/CurrencyInput";
 import AngsUploadCard from "./components/AngsUploadCard";
 import ExportPdfModal from "./components/ExportPdfModal";
 import { parseAngsExcel, integrateAngsWithCredit, normalizeAccountNumber, getAngsSheetStats, pickBestAngsSheet } from "./utils/angsParser";
+import DamaraLogo from "./assets/logo bpr damara.png";
 
 function DueStatusBadge({ due }) {
   if (!due) return null;
@@ -408,7 +409,7 @@ export default function App() {
         <div className="w-full px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-14 h-14 rounded-sm  flex items-center justify-center shrink-0">
-              <img src="/src/assets/logo bpr damara.png" />
+              <img src={DamaraLogo} alt="logo bpr damara" />
             </div>
             <div className="min-w-0">
               <span className="font-semibold text-sm text-white truncate block">Monitoring Kredit &amp; Insentif</span>
