@@ -75,6 +75,62 @@ export function buildRecapReportRows(aoSummary, mode = 'all', selectedAo = '') {
   return { rows: sorted, total };
 }
 
+const normalizeAccountRow = (record) => {
+  const angsuranPokok = toNumber(record?.angsuranPokok);
+  const angsuranBunga = toNumber(record?.angsuranBunga);
+  const denda = toNumber(record?.denda);
+  return {
+    ao: String(record?.ao || '').trim() || '-',
+    noRekening: String(record?.noRekening || '').trim() || '-',
+    namaNasabah: String(record?.namaNasabah || '').trim() || '-',
+    kol: String(record?.kol || '').trim() || '-',
+    bakiDebet: toNumber(record?.bakiDebet),
+    tPokok: toNumber(record?.tPokok),
+    tBunga: toNumber(record?.tBunga),
+    realAngsuran: angsuranPokok + angsuranBunga + denda,
+    penerimaanFee: toNumber(record?.penerimaan),
+  };
+};
+
+export function buildAoAccountRows(records, selectedAo = '', paymentFilter = 'all') {
+  const normalizedAo = String(selectedAo || '').trim() || '-';
+  const items = (Array.isArray(records) ? records : [])
+    .filter(Boolean)
+    .map(normalizeAccountRow)
+    .filter((item) => item.ao === normalizedAo)
+    .filter((item) => paymentFilter !== 'paid' || item.realAngsuran > 0);
+
+  const rows = [...items].sort(
+    (a, b) =>
+      a.namaNasabah.localeCompare(b.namaNasabah, 'id-ID') ||
+      a.noRekening.localeCompare(b.noRekening, 'id-ID')
+  );
+
+  if (rows.length === 0) return { rows: [], total: null };
+
+  const total = rows.reduce(
+    (acc, item) => {
+      acc.nasabahCount += 1;
+      acc.bakiDebet += item.bakiDebet;
+      acc.tPokok += item.tPokok;
+      acc.tBunga += item.tBunga;
+      acc.realAngsuran += item.realAngsuran;
+      acc.penerimaanFee += item.penerimaanFee;
+      return acc;
+    },
+    {
+      nasabahCount: 0,
+      bakiDebet: 0,
+      tPokok: 0,
+      tBunga: 0,
+      realAngsuran: 0,
+      penerimaanFee: 0,
+    }
+  );
+
+  return { rows, total };
+}
+
 const sanitizeFileNamePart = (value, fallback = 'Laporan', maxLength = 60) => {
   const cleaned = String(value || '')
     .normalize('NFKD')
@@ -140,10 +196,49 @@ const toPdfRow = (item, index) => [
   formatPdfRp(item.penerimaanFee),
 ];
 
+const ACCOUNT_HEADERS = [
+  'No',
+  'No Rekening',
+  'Nama Nasabah',
+  'KOL',
+  'Baki Debet',
+  'Tunggakan Pokok',
+  'Tunggakan Bunga',
+  'Realisasi Tagih',
+  'Fee Insentif Diterima',
+];
+
+const toAccountPdfRow = (item, index) => [
+  index + 1,
+  item.noRekening,
+  item.namaNasabah,
+  item.kol,
+  formatPdfRp(item.bakiDebet),
+  formatPdfRp(item.tPokok),
+  formatPdfRp(item.tBunga),
+  formatPdfRp(item.realAngsuran),
+  formatPdfRp(item.penerimaanFee),
+];
+
+const toAccountTotalRow = (total) => [
+  '',
+  'Total',
+  `${formatCount(total.nasabahCount)} rek`,
+  '',
+  formatPdfRp(total.bakiDebet),
+  formatPdfRp(total.tPokok),
+  formatPdfRp(total.tBunga),
+  formatPdfRp(total.realAngsuran),
+  formatPdfRp(total.penerimaanFee),
+];
+
 export async function createPdfRecapReport({
   aoSummary,
+  records = [],
   mode = 'all',
   selectedAo = '',
+  paymentFilter = 'all',
+  summaryText = '',
   sheetName = '',
   sourceFileName = '',
   period = '',
@@ -155,14 +250,21 @@ export async function createPdfRecapReport({
 
   const isPerAo = mode === 'ao';
   const normalizedAo = String(selectedAo || '').trim() || '-';
+  const isPaidOnly = isPerAo && paymentFilter === 'paid';
+  const paymentLabel = isPaidOnly ? 'Sudah Bayar (Realisasi > 0)' : 'Semua Rekening';
   let rows;
-  let total = null;
+  let total;
 
   if (isPerAo) {
-    const recap = buildRecapReportRows(aoSummary, 'ao', normalizedAo);
+    const recap = buildAoAccountRows(records, normalizedAo, paymentFilter);
     rows = recap.rows;
+    total = recap.total;
     if (rows.length === 0) {
-      throw new Error('AO yang dipilih tidak ditemukan pada data sheet ini.');
+      throw new Error(
+        isPaidOnly
+          ? `Tidak ada rekening dengan realisasi > 0 untuk AO ${normalizedAo}.`
+          : `AO ${normalizedAo} tidak memiliki data rekening pada sheet ini.`
+      );
     }
   } else {
     const recap = buildRecapReportRows(aoSummary, 'all');
@@ -194,7 +296,9 @@ export async function createPdfRecapReport({
 
   doc.setProperties({
     title: `${title} - ${safeSheet}`,
-    subject: isPerAo ? `Rekap insentif AO ${normalizedAo}` : 'Rekap insentif seluruh AO',
+    subject: isPerAo
+      ? `Daftar rekening AO ${normalizedAo} - ${paymentLabel}`
+      : 'Rekap insentif seluruh AO',
     author: 'Monitoring Kredit & Insentif',
     creator: 'Monitoring Kredit & Insentif',
   });
@@ -215,7 +319,9 @@ export async function createPdfRecapReport({
   });
 
   const metaParts = [
-    isPerAo ? `Jenis: Per AO (${normalizedAo})` : 'Jenis: Seluruh AO',
+    isPerAo
+      ? `Jenis: Per AO (${normalizedAo}) - ${paymentLabel}`
+      : 'Jenis: Seluruh AO',
     `Sheet: ${safeSheet}`,
   ];
   if (sourceFileName) metaParts.push(`Sumber: ${sourceFileName}`);
@@ -231,12 +337,56 @@ export async function createPdfRecapReport({
   doc.setLineWidth(0.2);
   doc.line(marginX, dividerY, pageWidth - marginX, dividerY);
 
-  const body = rows.map(toPdfRow);
-  const foot = total ? [toPdfRow(total, body.length)] : [];
+  let tableStartY = dividerY + 5;
+  const summaryContent = String(summaryText || '').trim();
+  if (summaryContent) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Ringkasan Eksekutif', marginX, tableStartY + 3);
+
+    let summaryY = tableStartY + 8.5;
+    const lineHeight = 4.1;
+    const bottomLimit = pageHeight - 18;
+    const paragraphs = summaryContent
+      .split(/\n+/)
+      .map((paragraph) => paragraph.trim())
+      .filter(Boolean);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.8);
+    doc.setTextColor(51, 65, 85);
+    paragraphs.forEach((paragraph) => {
+      const lines = doc.splitTextToSize(paragraph, contentWidth);
+      lines.forEach((line) => {
+        if (summaryY > bottomLimit) {
+          doc.addPage();
+          doc.setFillColor(5, 150, 105);
+          doc.rect(0, 0, pageWidth, 2.2, 'F');
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.8);
+          doc.setTextColor(51, 65, 85);
+          summaryY = 18;
+        }
+        doc.text(line, marginX, summaryY);
+        summaryY += lineHeight;
+      });
+      summaryY += 2.2;
+    });
+    tableStartY = summaryY + 1.5;
+  }
+
+  const body = isPerAo
+    ? rows.map(toAccountPdfRow)
+    : rows.map(toPdfRow);
+  const foot = total
+    ? [isPerAo ? toAccountTotalRow(total) : toPdfRow(total, body.length)]
+    : [];
+  const feeColumnIndex = isPerAo ? 8 : 7;
 
   autoTable(doc, {
-    startY: dividerY + 5,
-    head: [HEADERS],
+    startY: tableStartY,
+    head: [isPerAo ? ACCOUNT_HEADERS : HEADERS],
     body,
     foot,
     showFoot: 'lastPage',
@@ -244,7 +394,7 @@ export async function createPdfRecapReport({
     margin: { top: 16, right: marginX, bottom: 18, left: marginX },
     styles: {
       font: 'helvetica',
-      fontSize: 8.5,
+      fontSize: isPerAo ? 8 : 8.5,
       cellPadding: { top: 2.6, right: 2.2, bottom: 2.6, left: 2.2 },
       lineColor: [226, 232, 240],
       lineWidth: 0.15,
@@ -270,22 +420,34 @@ export async function createPdfRecapReport({
     alternateRowStyles: {
       fillColor: [248, 250, 252],
     },
-    columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 57, halign: 'left' },
-      2: { cellWidth: 24, halign: 'right' },
-      3: { cellWidth: 37, halign: 'right' },
-      4: { cellWidth: 37, halign: 'right' },
-      5: { cellWidth: 34, halign: 'right' },
-      6: { cellWidth: 34, halign: 'right' },
-      7: { cellWidth: 36, halign: 'right' },
-    },
+    columnStyles: isPerAo
+      ? {
+          0: { cellWidth: 9, halign: 'center' },
+          1: { cellWidth: 29, halign: 'left' },
+          2: { cellWidth: 63, halign: 'left' },
+          3: { cellWidth: 12, halign: 'center' },
+          4: { cellWidth: 31, halign: 'right' },
+          5: { cellWidth: 31, halign: 'right' },
+          6: { cellWidth: 31, halign: 'right' },
+          7: { cellWidth: 32, halign: 'right' },
+          8: { cellWidth: 31, halign: 'right' },
+        }
+      : {
+          0: { cellWidth: 10, halign: 'center' },
+          1: { cellWidth: 57, halign: 'left' },
+          2: { cellWidth: 24, halign: 'right' },
+          3: { cellWidth: 37, halign: 'right' },
+          4: { cellWidth: 37, halign: 'right' },
+          5: { cellWidth: 34, halign: 'right' },
+          6: { cellWidth: 34, halign: 'right' },
+          7: { cellWidth: 36, halign: 'right' },
+        },
     didParseCell: (data) => {
-      if (data.column.index === 7 && data.section === 'body') {
+      if (data.column.index === feeColumnIndex && data.section === 'body') {
         data.cell.styles.fontStyle = 'bold';
         data.cell.styles.textColor = [4, 120, 87];
       }
-      if (data.column.index === 7 && data.section === 'foot') {
+      if (data.column.index === feeColumnIndex && data.section === 'foot') {
         data.cell.styles.textColor = [4, 120, 87];
       }
     },
@@ -315,7 +477,7 @@ export async function createPdfRecapReport({
 
   const periodFilePart = formatPeriodForFileName(period);
   const scopeFilePart = isPerAo
-    ? `AO_${sanitizeFileNamePart(normalizedAo, 'AO')}`
+    ? `AO_${sanitizeFileNamePart(normalizedAo, 'AO')}${isPaidOnly ? '_Sudah_Bayar' : ''}`
     : 'Semua_AO';
   const fileNameParts = [
     'Rekap_Insentif_Bulanan',

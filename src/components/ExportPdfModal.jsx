@@ -1,23 +1,38 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
+  Copy,
   Download,
   ExternalLink,
   FileText,
   Loader2,
+  RefreshCw,
   X,
 } from 'lucide-react';
 import { createPdfRecapReport } from '../utils/pdfReport';
+import { buildExportSummary } from '../utils/exportSummary';
 
 function ExportPdfDialog({
   onClose,
   aoSummary,
+  records = [],
   sheetName,
   sourceFileName,
   period,
 }) {
   const [mode, setMode] = useState('all');
   const [selectedAo, setSelectedAo] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState('all');
+  const [showSummary, setShowSummary] = useState(false);
+  const [manualSummary, setManualSummary] = useState({
+    base: null,
+    text: '',
+  });
+  const [debouncedSummary, setDebouncedSummary] = useState('');
+  const [includeSummary, setIncludeSummary] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('');
+  const copyTimerRef = useRef(null);
   const [resultState, setResultState] = useState({
     key: '',
     preview: null,
@@ -38,25 +53,62 @@ function ExportPdfDialog({
     ? selectedAo
     : aoOptions[0] || '';
 
+  const baseSummary = useMemo(
+    () =>
+      buildExportSummary({
+        mode,
+        aoSummary,
+        records,
+        selectedAo: effectiveAo,
+        paymentFilter,
+        sheetName,
+        period,
+      }),
+    [mode, aoSummary, records, effectiveAo, paymentFilter, sheetName, period]
+  );
+
+  const summaryText =
+    manualSummary.base === baseSummary ? manualSummary.text : baseSummary;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSummary(summaryText), 400);
+    return () => clearTimeout(timer);
+  }, [summaryText]);
+
+  useEffect(
+    () => () => {
+      clearTimeout(copyTimerRef.current);
+    },
+    []
+  );
+
   const requestKey = useMemo(
     () =>
       JSON.stringify({
         mode,
-        effectiveAo,
+        selectedAo: effectiveAo,
+        paymentFilter,
+        includeSummary,
+        summaryText: includeSummary ? debouncedSummary : '',
         retryKey,
         sheetName,
         sourceFileName,
         period,
         aoSummary,
+        records,
       }),
     [
       mode,
       effectiveAo,
+      paymentFilter,
+      includeSummary,
+      debouncedSummary,
       retryKey,
       sheetName,
       sourceFileName,
       period,
       aoSummary,
+      records,
     ]
   );
 
@@ -88,6 +140,9 @@ function ExportPdfDialog({
           aoSummary,
           mode,
           selectedAo: mode === 'ao' ? effectiveAo : '',
+          paymentFilter,
+          records,
+          summaryText: includeSummary ? debouncedSummary : '',
           sheetName,
           sourceFileName,
           period,
@@ -124,6 +179,10 @@ function ExportPdfDialog({
     requestKey,
     mode,
     effectiveAo,
+    paymentFilter,
+    includeSummary,
+    debouncedSummary,
+    records,
     aoSummary,
     sheetName,
     sourceFileName,
@@ -138,6 +197,37 @@ function ExportPdfDialog({
     document.body.appendChild(link);
     link.click();
     link.remove();
+  };
+
+  const handleCopySummary = async () => {
+    const text = summaryText || '';
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard tidak tersedia');
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.focus();
+      helper.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        // Abaikan bila browser menolak penyalinan otomatis.
+      }
+      helper.remove();
+    }
+    setCopyStatus('Tersalin');
+    clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopyStatus(''), 2000);
+  };
+
+  const handleRegenerateSummary = () => {
+    setManualSummary({ base: null, text: '' });
+    setDebouncedSummary(baseSummary);
+    setCopyStatus('');
   };
 
   return (
@@ -216,27 +306,46 @@ function ExportPdfDialog({
             </div>
 
             {mode === 'ao' && (
-              <div className="min-w-[200px]">
-                <label
-                  htmlFor="export-pdf-ao"
-                  className="block text-xs font-semibold text-slate-600 mb-1.5"
-                >
-                  Account Officer / PJ
-                </label>
-                <select
-                  id="export-pdf-ao"
-                  value={effectiveAo}
-                  onChange={(event) => setSelectedAo(event.target.value)}
-                  disabled={aoOptions.length === 0}
-                  className="w-full h-[34px] px-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
-                >
-                  {aoOptions.map((ao) => (
-                    <option key={ao} value={ao}>
-                      {ao}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <>
+                <div className="min-w-[200px]">
+                  <label
+                    htmlFor="export-pdf-ao"
+                    className="block text-xs font-semibold text-slate-600 mb-1.5"
+                  >
+                    Account Officer / PJ
+                  </label>
+                  <select
+                    id="export-pdf-ao"
+                    value={effectiveAo}
+                    onChange={(event) => setSelectedAo(event.target.value)}
+                    disabled={aoOptions.length === 0}
+                    className="w-full h-[34px] px-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
+                  >
+                    {aoOptions.map((ao) => (
+                      <option key={ao} value={ao}>
+                        {ao}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="min-w-[190px]">
+                  <label
+                    htmlFor="export-pdf-payment-filter"
+                    className="block text-xs font-semibold text-slate-600 mb-1.5"
+                  >
+                    Filter Rekening
+                  </label>
+                  <select
+                    id="export-pdf-payment-filter"
+                    value={paymentFilter}
+                    onChange={(event) => setPaymentFilter(event.target.value)}
+                    className="w-full h-[34px] px-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
+                  >
+                    <option value="all">Semua Rekening</option>
+                    <option value="paid">Sudah Bayar (Realisasi &gt; 0)</option>
+                  </select>
+                </div>
+              </>
             )}
           </div>
 
@@ -251,6 +360,66 @@ function ExportPdfDialog({
             )}
           </div>
         </div>
+
+        {showSummary && (
+          <div className="px-4 py-3 border-b border-slate-200 bg-white shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-emerald-700" />
+                <h4 className="text-xs font-semibold text-slate-900">
+                  Ringkasan KPI
+                </h4>
+                <span className="text-[11px] text-slate-500">
+                  Dihitung otomatis dari data yang akan diekspor; dapat diedit sebelum disalin.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeSummary}
+                    onChange={(event) => setIncludeSummary(event.target.checked)}
+                    className="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"
+                  />
+                  Sertakan di PDF
+                </label>
+                <button
+                  type="button"
+                  onClick={handleRegenerateSummary}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300 transition cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Hitung Ulang
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                  {copyStatus === 'Tersalin' ? (
+                    <Check className="w-3 h-3" />
+                  ) : (
+                    <Copy className="w-3 h-3" />
+                  )}
+                  {copyStatus || 'Salin'}
+                </button>
+              </div>
+            </div>
+            <textarea
+              aria-label="Ringkasan KPI"
+              value={summaryText}
+              onChange={(event) => {
+                setManualSummary({
+                  base: baseSummary,
+                  text: event.target.value,
+                });
+                setCopyStatus('');
+              }}
+              rows={8}
+              className="w-full max-h-[30vh] overflow-y-auto px-2.5 py-2 text-xs leading-relaxed text-slate-900 bg-slate-50 border border-slate-300 rounded-sm resize-y focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
+            />
+          </div>
+        )}
 
         <div className="flex-1 min-h-0 bg-slate-200/70 relative">
           {loading && (
@@ -316,6 +485,19 @@ function ExportPdfDialog({
           </div>
 
           <div className="flex items-center gap-2 shrink-0 ml-auto">
+            <button
+              type="button"
+              onClick={() => setShowSummary((value) => !value)}
+              aria-expanded={showSummary}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold border transition cursor-pointer ${
+                showSummary
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              {showSummary ? 'Tutup Ringkasan' : 'Ringkasan'}
+            </button>
             <button
               type="button"
               onClick={onClose}

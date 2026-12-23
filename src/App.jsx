@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Upload, FileSpreadsheet, AlertTriangle, AlertCircle, Clock, TrendingUp, Users, CalendarClock, Search, Download, CheckCircle2, Wallet, Building2, X, RotateCcw, BarChart3 } from "lucide-react";
+import { Upload, FileSpreadsheet, AlertTriangle, AlertCircle, Clock, Users, CalendarClock, Search, Download, CheckCircle2, Wallet, Building2, X, RotateCcw, BarChart3 } from "lucide-react";
 import { parseBprExcel, calculateIncentiveRow, analyzeDueDate, KOL_META, INCENTIVE_RATES } from "./utils/excelParser";
 import { formatRp, formatCompactRp, formatPercentId } from "./utils/formatters";
 import CurrencyInput from "./components/CurrencyInput";
@@ -1233,7 +1233,7 @@ export default function App() {
         </div>
       )}
 
-      <ExportPdfModal open={isExportOpen} onClose={() => setIsExportOpen(false)} aoSummary={aoSummary} sheetName={activeSheet} sourceFileName={workbookData?.fileName || ""} period={angsData?.period || ""} />
+      <ExportPdfModal open={isExportOpen} onClose={() => setIsExportOpen(false)} aoSummary={aoSummary} records={currentRecords} sheetName={activeSheet} sourceFileName={workbookData?.fileName || ""} period={angsData?.period || ""} />
     </div>
   );
 }
