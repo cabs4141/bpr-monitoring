@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Upload, FileSpreadsheet, AlertTriangle, AlertCircle, Clock, Users, CalendarClock, Search, Download, CheckCircle2, Wallet, Building2, X, RotateCcw, BarChart3 } from "lucide-react";
+import { Upload, FileSpreadsheet, AlertTriangle, AlertCircle, Clock, Users, CalendarClock, Search, Download, CheckCircle2, Wallet, Building2, X, RotateCcw, BarChart3, Moon, Sun } from "lucide-react";
 import { parseBprExcel, calculateIncentiveRow, analyzeDueDate, KOL_META, INCENTIVE_RATES } from "./utils/excelParser";
 import { formatRp, formatCompactRp, formatPercentId } from "./utils/formatters";
 import CurrencyInput from "./components/CurrencyInput";
@@ -13,8 +13,8 @@ function DueStatusBadge({ due }) {
 
   if (due.status === "overdue") {
     return (
-      <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-rose-100 text-rose-800 border border-rose-300 tabular-nums">
-        <AlertCircle className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+      <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-rose-100 text-rose-800 border border-rose-300 tabular-nums dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800">
+        <AlertCircle className="w-3.5 h-3.5 text-rose-700 shrink-0 dark:text-rose-300" />
         <span>Lewat Jatuh Tempo ({due.label})</span>
       </span>
     );
@@ -22,8 +22,8 @@ function DueStatusBadge({ due }) {
 
   if (due.status === "upcoming") {
     return (
-      <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">
-        <Clock className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+      <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-amber-100 text-amber-900 border border-amber-300 tabular-nums dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800">
+        <Clock className="w-3.5 h-3.5 text-amber-800 shrink-0 dark:text-amber-300" />
         <span>Mendekati ({due.label})</span>
       </span>
     );
@@ -31,8 +31,8 @@ function DueStatusBadge({ due }) {
 
   if (due.daysDiff !== null) {
     return (
-      <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+      <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800">
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 dark:text-emerald-300" />
         <span>Aman ({due.label})</span>
       </span>
     );
@@ -48,21 +48,21 @@ function RealisasiInputCell({ ariaLabel, value, onChange, hintLabel, targetAmoun
   return (
     <td className="px-4 py-3.5">
       <CurrencyInput ariaLabel={ariaLabel} value={value} onChange={onChange} readOnly={readOnly} wrapperClassName={`${widthClass} ml-auto`} />
-      <div className={`${widthClass} ml-auto flex items-center justify-between gap-1.5 mt-1 text-[11px] text-slate-600`}>
+      <div className={`${widthClass} ml-auto flex items-center justify-between gap-1.5 mt-1 text-[11px] text-slate-600 dark:text-slate-400`}>
         <span className="truncate">{hintLabel}</span>
         <div className="flex items-center gap-1.5 shrink-0">
-          {readOnly && <span className="px-1 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[10px]">Otomatis</span>}
+          {readOnly && <span className="px-1 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[10px] dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">Otomatis</span>}
           {showFill && (
             <button
               type="button"
               onClick={() => onChange(roundedTarget)}
               title={fillTitle}
-              className="px-1.5 py-0.5 rounded-sm bg-slate-100 hover:bg-emerald-100 text-slate-900 hover:text-emerald-900 font-semibold border border-slate-300 transition cursor-pointer"
+              className="px-1.5 py-0.5 rounded-sm bg-slate-100 hover:bg-emerald-100 text-slate-900 hover:text-emerald-900 font-semibold border border-slate-300 transition cursor-pointer dark:bg-slate-800 dark:hover:bg-emerald-950 dark:text-slate-100 dark:hover:text-emerald-200 dark:border-slate-600"
             >
               Isi
             </button>
           )}
-          {feeAmount > 0 && <span className="font-semibold text-emerald-700">+{formatRp(feeAmount)}</span>}
+          {feeAmount > 0 && <span className="font-semibold text-emerald-700 dark:text-emerald-400">+{formatRp(feeAmount)}</span>}
         </div>
       </div>
     </td>
@@ -85,6 +85,23 @@ export default function App() {
   const [angsError, setAngsError] = useState("");
   const [angsAutoNotice, setAngsAutoNotice] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+
+  const [isDark, setIsDark] = useState(() => {
+    try {
+      return localStorage.getItem("bpr-theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDark);
+    try {
+      localStorage.setItem("bpr-theme", isDark ? "dark" : "light");
+    } catch {
+      // Abaikan bila localStorage tidak tersedia.
+    }
+  }, [isDark]);
 
   useEffect(() => {
     if (!selectedRowId) return undefined;
@@ -403,9 +420,9 @@ export default function App() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-100 text-slate-900">
+    <div className="w-full min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top Bar */}
-      <header className="w-full bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-700">
+      <header className="w-full bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-700 dark:bg-slate-950 dark:border-slate-800">
         <div className="w-full px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-14 h-14 rounded-sm  flex items-center justify-center shrink-0">
@@ -418,6 +435,27 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isDark}
+              aria-label="Mode gelap"
+              title={isDark ? "Matikan mode gelap" : "Aktifkan mode gelap"}
+              onClick={() => setIsDark((value) => !value)}
+              className="relative inline-flex h-7 w-14 items-center rounded-full border border-slate-600 bg-slate-800 hover:bg-slate-700 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              <Sun className={`w-3.5 h-3.5 absolute left-2 transition-colors ${isDark ? "text-slate-500" : "text-amber-400"}`} />
+              <Moon className={`w-3.5 h-3.5 absolute right-2 transition-colors ${isDark ? "text-sky-400" : "text-slate-500"}`} />
+              <span
+                className={`absolute left-1 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center shadow-sm transition-transform duration-200 ${
+                  isDark
+                    ? "translate-x-7 bg-slate-950 text-sky-400 ring-1 ring-slate-600"
+                    : "translate-x-0 bg-white text-amber-500"
+                }`}
+              >
+                {isDark ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
+              </span>
+            </button>
             {workbookData && (
               <button
                 type="button"
@@ -441,12 +479,12 @@ export default function App() {
 
       <main className="w-full px-4 sm:px-6 lg:px-8 py-6">
         {uploadError && (
-          <div className="w-full mb-5 rounded-sm bg-rose-50 border border-rose-300 px-4 py-3 text-sm text-rose-900 flex items-center justify-between gap-3">
+          <div className="w-full mb-5 rounded-sm bg-rose-50 border border-rose-300 px-4 py-3 text-sm text-rose-900 flex items-center justify-between gap-3 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200">
             <div className="flex items-center gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-700 shrink-0 dark:text-rose-300" />
               <span className="font-medium">{uploadError}</span>
             </div>
-            <button type="button" onClick={() => setUploadError("")} className="p-1 rounded-sm bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer" aria-label="Tutup pesan error">
+            <button type="button" onClick={() => setUploadError("")} className="p-1 rounded-sm bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer dark:bg-rose-900/60 dark:text-rose-200 dark:hover:bg-rose-900" aria-label="Tutup pesan error">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -461,22 +499,22 @@ export default function App() {
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
-              className={`w-full bg-white text-slate-900 rounded-sm border border-dashed p-6 sm:p-8 transition ${isDragging ? "border-emerald-600 bg-emerald-50" : "border-slate-300"}`}
+              className={`w-full bg-white text-slate-900 rounded-sm border border-dashed p-6 sm:p-8 transition dark:bg-slate-900 dark:text-slate-100 ${isDragging ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40" : "border-slate-300 dark:border-slate-700"}`}
             >
               <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-sm bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-sm bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center shrink-0 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
                   <FileSpreadsheet className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-base sm:text-lg font-semibold text-slate-900">Upload Data Kredit</h1>
-                  <p className="text-sm text-slate-600 mt-1">Pilih file nominatif kredit atau tarik file ke area ini.</p>
+                  <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100">Upload Data Kredit</h1>
+                  <p className="text-sm text-slate-600 mt-1 dark:text-slate-400">Pilih file nominatif kredit atau tarik file ke area ini.</p>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer transition">
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer transition dark:bg-emerald-600 dark:hover:bg-emerald-500">
                       <Upload className="w-4 h-4" />
                       <span>Pilih File Excel</span>
                       <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
                     </label>
-                    <span className="text-xs text-slate-500">.xlsx, .xls, .csv</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">.xlsx, .xls, .csv</span>
                   </div>
                 </div>
               </div>
@@ -485,14 +523,14 @@ export default function App() {
         ) : (
           <div className="w-full space-y-4">
             {/* Document Banner & Sheet Switcher */}
-            <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-3 flex flex-wrap items-center justify-between gap-3 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700">
               <div className="flex items-center gap-2 min-w-0">
-                <Building2 className="w-4 h-4 text-slate-500 shrink-0" />
-                <h2 className="text-sm font-semibold text-slate-900 truncate">{workbookData.sheetsData[activeSheet]?.metaTitle}</h2>
-                {workbookData.sheetsData[activeSheet]?.metaPeriod && <span className="text-xs text-slate-600 border-l border-slate-300 pl-2 whitespace-nowrap">{workbookData.sheetsData[activeSheet]?.metaPeriod}</span>}
+                <Building2 className="w-4 h-4 text-slate-500 shrink-0 dark:text-slate-400" />
+                <h2 className="text-sm font-semibold text-slate-900 truncate dark:text-slate-100">{workbookData.sheetsData[activeSheet]?.metaTitle}</h2>
+                {workbookData.sheetsData[activeSheet]?.metaPeriod && <span className="text-xs text-slate-600 border-l border-slate-300 pl-2 whitespace-nowrap dark:text-slate-400 dark:border-slate-700">{workbookData.sheetsData[activeSheet]?.metaPeriod}</span>}
               </div>
 
-              <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-sm border border-slate-300 overflow-x-auto max-w-full">
+              <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-sm border border-slate-300 overflow-x-auto max-w-full dark:bg-slate-950/60 dark:border-slate-700">
                 {workbookData.sheetNames.map((name) => {
                   const count = workbookData.sheetsData[name]?.records.length || 0;
                   const active = activeSheet === name;
@@ -503,16 +541,16 @@ export default function App() {
                       type="button"
                       onClick={() => handleSelectSheet(name)}
                       className={`px-2.5 py-1.5 rounded-sm text-xs font-semibold whitespace-nowrap transition cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 inline-flex items-center ${
-                        active ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200"
+                        active ? "bg-slate-900 text-white dark:bg-slate-700" : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-white dark:border-slate-700"
                       }`}
                     >
                       {name.trim()}
-                      <span className={active ? "text-slate-300 ml-1" : "text-slate-500 ml-1"}>({count})</span>
+                      <span className={active ? "text-slate-300 ml-1 dark:text-slate-300" : "text-slate-500 ml-1 dark:text-slate-400"}>({count})</span>
                       {matchedCount > 0 && (
                         <span
                           title={`${matchedCount} rekening cocok dengan data angsuran`}
                           className={`ml-1.5 inline-flex items-center px-1 py-0.5 rounded-sm border text-[10px] font-semibold ${
-                            active ? "bg-emerald-900 text-emerald-200 border-emerald-700" : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            active ? "bg-emerald-900 text-emerald-200 border-emerald-700 dark:bg-emerald-800 dark:text-emerald-100 dark:border-emerald-600" : "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
                           }`}
                         >
                           {matchedCount} cocok
@@ -543,37 +581,37 @@ export default function App() {
             {/* Ringkasan */}
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 tabular-nums">
               {/* Baki Debet */}
-              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4">
+              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600">Total Baki Debet</span>
-                  <span className="text-xs text-slate-500">{currentRecords.length} rek</span>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Total Baki Debet</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">{currentRecords.length} rek</span>
                 </div>
-                <p className="text-2xl font-semibold text-slate-900 mt-2">{formatCompactRp(summary.totalBakiDebet)}</p>
-                <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
-                  Plafond: <span className="font-semibold text-slate-900">{formatCompactRp(summary.totalPlafond)}</span>
+                <p className="text-2xl font-semibold text-slate-900 mt-2 dark:text-slate-100">{formatCompactRp(summary.totalBakiDebet)}</p>
+                <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200 dark:text-slate-400 dark:border-slate-700">
+                  Plafond: <span className="font-semibold text-slate-900 dark:text-slate-100">{formatCompactRp(summary.totalPlafond)}</span>
                 </p>
               </div>
 
               {/* NPL Ratio */}
-              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4">
+              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600">Rasio NPL (KL+D+M)</span>
-                  <AlertTriangle className={`w-4 h-4 ${summary.nplRatio > 5 ? "text-rose-600" : "text-emerald-700"}`} />
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Rasio NPL (KL+D+M)</span>
+                  <AlertTriangle className={`w-4 h-4 ${summary.nplRatio > 5 ? "text-rose-600 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"}`} />
                 </div>
-                <p className={`text-2xl font-semibold mt-2 ${summary.nplRatio > 5 ? "text-rose-700" : "text-emerald-700"}`}>{formatPercentId(summary.nplRatio, 2)}</p>
-                <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
-                  Baki bermasalah: <span className="font-semibold text-slate-900">{formatCompactRp(summary.nplBakiDebet)}</span>
+                <p className={`text-2xl font-semibold mt-2 ${summary.nplRatio > 5 ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"}`}>{formatPercentId(summary.nplRatio, 2)}</p>
+                <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200 dark:text-slate-400 dark:border-slate-700">
+                  Baki bermasalah: <span className="font-semibold text-slate-900 dark:text-slate-100">{formatCompactRp(summary.nplBakiDebet)}</span>
                 </p>
               </div>
 
               {/* Tunggakan & Jatuh Tempo */}
-              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4">
+              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600">Total Tunggakan</span>
-                  <CalendarClock className="w-4 h-4 text-amber-700" />
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Total Tunggakan</span>
+                  <CalendarClock className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 </div>
-                <p className="text-2xl font-semibold text-slate-900 mt-2">{formatCompactRp(summary.totalTunggakan)}</p>
-                <div className="mt-2 pt-2 border-t border-slate-200 flex flex-wrap items-center gap-1.5 text-xs">
+                <p className="text-2xl font-semibold text-slate-900 mt-2 dark:text-slate-100">{formatCompactRp(summary.totalTunggakan)}</p>
+                <div className="mt-2 pt-2 border-t border-slate-200 flex flex-wrap items-center gap-1.5 text-xs dark:border-slate-700">
                   <button
                     type="button"
                     onClick={() => {
@@ -581,7 +619,7 @@ export default function App() {
                       setDueFilter(dueFilter === "OVERDUE" ? "ALL" : "OVERDUE");
                     }}
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border font-semibold transition cursor-pointer ${
-                      dueFilter === "OVERDUE" ? "bg-rose-700 text-white border-rose-800" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"
+                      dueFilter === "OVERDUE" ? "bg-rose-700 text-white border-rose-800" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800 dark:hover:bg-rose-950"
                     }`}
                   >
                     {summary.overdueCount} lewat tempo
@@ -593,7 +631,7 @@ export default function App() {
                       setDueFilter(dueFilter === "UPCOMING" ? "ALL" : "UPCOMING");
                     }}
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border font-semibold transition cursor-pointer ${
-                      dueFilter === "UPCOMING" ? "bg-amber-600 text-white border-amber-700" : "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100"
+                      dueFilter === "UPCOMING" ? "bg-amber-600 text-white border-amber-700" : "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800 dark:hover:bg-amber-950"
                     }`}
                   >
                     {summary.upcomingCount} ≤ 30 hari
@@ -602,30 +640,30 @@ export default function App() {
               </div>
 
               {/* Insentif AO */}
-              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4">
+              <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600">Penerimaan Fee AO</span>
-                  <Wallet className="w-4 h-4 text-emerald-700" />
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Penerimaan Fee AO</span>
+                  <Wallet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 </div>
-                <p className="text-2xl font-semibold text-emerald-700 mt-2">{formatCompactRp(summary.totalRealPenerimaan)}</p>
-                <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200">
-                  Realisasi tagih: <span className="font-semibold text-slate-900">{formatCompactRp(summary.totalRealAngsuran)}</span>
+                <p className="text-2xl font-semibold text-emerald-700 mt-2 dark:text-emerald-400">{formatCompactRp(summary.totalRealPenerimaan)}</p>
+                <p className="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-200 dark:text-slate-400 dark:border-slate-700">
+                  Realisasi tagih: <span className="font-semibold text-slate-900 dark:text-slate-100">{formatCompactRp(summary.totalRealAngsuran)}</span>
                   <span className="block mt-0.5">
-                    Rencana: <span className="font-semibold text-slate-900">{formatCompactRp(summary.totalPlanInsentif)}</span>
+                    Rencana: <span className="font-semibold text-slate-900 dark:text-slate-100">{formatCompactRp(summary.totalPlanInsentif)}</span>
                   </span>
                 </p>
               </div>
             </div>
 
             {/* Kolektibilitas */}
-            <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4 sm:p-5">
+            <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 p-4 sm:p-5 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h3 className="text-sm font-semibold text-slate-900">Komposisi Portofolio per KOL</h3>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Komposisi Portofolio per KOL</h3>
                 {kolFilter !== "ALL" && (
                   <button
                     type="button"
                     onClick={() => setKolFilter("ALL")}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-sm border border-slate-300 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-sm border border-slate-300 transition cursor-pointer dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:border-slate-600"
                   >
                     <X className="w-3 h-3" /> Reset KOL ({kolFilter})
                   </button>
@@ -633,7 +671,7 @@ export default function App() {
               </div>
 
               {/* Stacked Bar */}
-              <div className="w-full h-2.5 bg-slate-200 rounded-sm overflow-hidden flex gap-px mb-4">
+              <div className="w-full h-2.5 bg-slate-200 rounded-sm overflow-hidden flex gap-px mb-4 dark:bg-slate-800">
                 {summary.byKol.map((item) =>
                   item.pct > 0 ? (
                     <button
@@ -658,14 +696,14 @@ export default function App() {
                       key={item.kol}
                       type="button"
                       onClick={() => setKolFilter(selected ? "ALL" : item.kol)}
-                      className={`p-3 rounded-sm border text-left transition cursor-pointer ${selected ? "border-slate-900 bg-slate-100 text-slate-900" : "border-slate-200 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50"}`}
+                      className={`p-3 rounded-sm border text-left transition cursor-pointer ${selected ? "border-slate-900 bg-slate-100 text-slate-900 dark:border-emerald-400 dark:bg-slate-800 dark:text-slate-100" : "border-slate-200 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-800"}`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-sm border ${meta.badge}`}>{item.kol}</span>
-                        <span className="text-xs text-slate-500">{item.count} rek</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400">{item.count} rek</span>
                       </div>
-                      <p className="text-sm font-semibold text-slate-900 mt-2">{formatCompactRp(item.baki)}</p>
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 mt-1">
+                      <p className="text-sm font-semibold text-slate-900 mt-2 dark:text-slate-100">{formatCompactRp(item.baki)}</p>
+                      <div className="flex items-center justify-between text-[11px] text-slate-600 mt-1 dark:text-slate-400">
                         <span>{formatPercentId(item.pct, 1)}</span>
                         <span>Tgk {formatCompactRp(item.tunggakan)}</span>
                       </div>
@@ -676,15 +714,15 @@ export default function App() {
             </div>
 
             {/* Main Workspace Tabs & Toolbar */}
-            <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 overflow-hidden">
-              <div className="p-3 sm:px-4 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white">
+            <div className="w-full bg-white text-slate-900 rounded-sm border border-slate-300 overflow-hidden dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700">
+              <div className="p-3 sm:px-4 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white dark:bg-slate-900 dark:border-slate-700">
                 {/* Tabs */}
-                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-sm border border-slate-300 w-fit max-w-full overflow-x-auto">
+                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-sm border border-slate-300 w-fit max-w-full overflow-x-auto dark:bg-slate-950/60 dark:border-slate-700">
                   <button
                     type="button"
                     onClick={() => setActiveTab("monitoring")}
                     className={`px-3 py-1.5 rounded-sm text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
-                      activeTab === "monitoring" ? "bg-slate-900 text-white" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900"
+                      activeTab === "monitoring" ? "bg-slate-900 text-white dark:bg-slate-700" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                     }`}
                   >
                     Monitoring Kredit &amp; Jatuh Tempo
@@ -693,7 +731,7 @@ export default function App() {
                     type="button"
                     onClick={() => setActiveTab("insentif")}
                     className={`px-3 py-1.5 rounded-sm text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
-                      activeTab === "insentif" ? "bg-slate-900 text-white" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900"
+                      activeTab === "insentif" ? "bg-slate-900 text-white dark:bg-slate-700" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                     }`}
                   >
                     Kalkulator Insentif
@@ -702,7 +740,7 @@ export default function App() {
                     type="button"
                     onClick={() => setActiveTab("ao")}
                     className={`px-3 py-1.5 rounded-sm text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer tabular-nums ${
-                      activeTab === "ao" ? "bg-slate-900 text-white" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900"
+                      activeTab === "ao" ? "bg-slate-900 text-white dark:bg-slate-700" : "bg-transparent text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                     }`}
                   >
                     Rekap AO ({aoSummary.length})
@@ -712,7 +750,7 @@ export default function App() {
                 {/* Search & Filters */}
                 {activeTab !== "ao" && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-slate-500 tabular-nums">
+                    <span className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
                       {filteredRecords.length} / {currentRecords.length} rek
                     </span>
 
@@ -720,10 +758,10 @@ export default function App() {
                       aria-label="Filter Account Officer"
                       value={aoFilter}
                       onChange={(e) => setAoFilter(e.target.value)}
-                      className="text-xs font-medium border border-slate-300 rounded-sm px-2 py-1.5 bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 cursor-pointer"
+                      className="text-xs font-medium border border-slate-300 rounded-sm px-2 py-1.5 bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     >
                       {aoOptions.map((ao) => (
-                        <option key={ao} value={ao} className="bg-white text-slate-900">
+                        <option key={ao} value={ao} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                           {ao === "ALL" ? "Semua AO / PJ" : ao}
                         </option>
                       ))}
@@ -733,34 +771,34 @@ export default function App() {
                       aria-label="Filter Status Jatuh Tempo"
                       value={dueFilter}
                       onChange={(e) => setDueFilter(e.target.value)}
-                      className="text-xs font-medium border border-slate-300 rounded-sm px-2 py-1.5 bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 cursor-pointer"
+                      className="text-xs font-medium border border-slate-300 rounded-sm px-2 py-1.5 bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     >
-                      <option value="ALL" className="bg-white text-slate-900">
+                      <option value="ALL" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                         Semua Jatuh Tempo
                       </option>
-                      <option value="OVERDUE" className="bg-white text-slate-900">
+                      <option value="OVERDUE" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                         Lewat Jatuh Tempo
                       </option>
-                      <option value="UPCOMING" className="bg-white text-slate-900">
+                      <option value="UPCOMING" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                         Jatuh Tempo ≤ 30 Hari
                       </option>
                     </select>
 
                     <div className="relative flex-1 sm:flex-initial min-w-[200px]">
-                      <Search className="w-4 h-4 text-slate-500 absolute left-2.5 top-2 pointer-events-none" />
+                      <Search className="w-4 h-4 text-slate-500 absolute left-2.5 top-2 pointer-events-none dark:text-slate-400" />
                       <input
                         type="text"
                         placeholder="Cari nasabah, rekening, AO"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 pr-7 py-1.5 text-sm border border-slate-300 rounded-sm w-full sm:w-60 bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
+                        className="pl-8 pr-7 py-1.5 text-sm border border-slate-300 rounded-sm w-full sm:w-60 bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                       />
                       {searchQuery && (
                         <button
                           type="button"
                           onClick={() => setSearchQuery("")}
                           aria-label="Hapus pencarian"
-                          className="absolute right-1.5 top-1.5 p-0.5 rounded-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100 bg-white cursor-pointer"
+                          className="absolute right-1.5 top-1.5 p-0.5 rounded-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100 bg-white cursor-pointer dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 dark:bg-slate-900"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -772,7 +810,7 @@ export default function App() {
                         type="button"
                         onClick={resetFilters}
                         title="Reset semua filter"
-                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm text-xs font-medium text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm text-xs font-medium text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition cursor-pointer dark:text-rose-200 dark:bg-rose-950/50 dark:hover:bg-rose-950 dark:border-rose-800"
                       >
                         <RotateCcw className="w-3.5 h-3.5" /> Reset
                       </button>
@@ -783,9 +821,9 @@ export default function App() {
 
               {/* TAB 1: MONITORING */}
               {activeTab === "monitoring" && (
-                <div className="w-full overflow-x-auto bg-white">
+                <div className="w-full overflow-x-auto bg-white dark:bg-slate-900">
                   <table className="w-full text-sm text-left tabular-nums border-collapse">
-                    <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
+                    <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200 dark:bg-slate-950/50 dark:text-slate-400 dark:border-slate-700">
                       <tr>
                         <th className="px-5 py-3.5 font-semibold">Nasabah / Rekening</th>
                         <th className="px-4 py-3.5 font-semibold">KOL</th>
@@ -797,10 +835,10 @@ export default function App() {
                         <th className="px-5 py-3.5 font-semibold">Account Officer</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white text-slate-900">
+                    <tbody className="divide-y divide-slate-200 bg-white text-slate-900 dark:divide-slate-800 dark:bg-slate-900 dark:text-slate-100">
                       {filteredRecords.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="px-6 py-12 text-center text-slate-600 text-sm bg-white">
+                          <td colSpan={8} className="px-6 py-12 text-center text-slate-600 text-sm bg-white dark:text-slate-400 dark:bg-slate-900">
                             Tidak ada data rekening yang cocok dengan filter saat ini.
                           </td>
                         </tr>
@@ -809,10 +847,10 @@ export default function App() {
                           const due = analyzeDueDate(r.tglJatuhTempo);
                           const meta = KOL_META[r.kol] || KOL_META.L;
                           return (
-                            <tr key={r.id} onClick={() => setSelectedRowId(r.id)} className="bg-white hover:bg-emerald-50/60 transition cursor-pointer">
+                            <tr key={r.id} onClick={() => setSelectedRowId(r.id)} className="bg-white hover:bg-emerald-50/60 transition cursor-pointer dark:bg-slate-900 dark:hover:bg-slate-800/70">
                               <td className="px-5 py-3.5">
-                                <div className="font-semibold text-slate-900">{r.namaNasabah}</div>
-                                <div className="text-xs text-slate-600 truncate max-w-md xl:max-w-xl">
+                                <div className="font-semibold text-slate-900 dark:text-slate-100">{r.namaNasabah}</div>
+                                <div className="text-xs text-slate-600 truncate max-w-md xl:max-w-xl dark:text-slate-400">
                                   {r.noRekening} • {r.alamat}
                                 </div>
                               </td>
@@ -820,30 +858,30 @@ export default function App() {
                                 <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-sm border ${meta.badge}`}>{r.kol}</span>
                               </td>
                               <td className="px-4 py-3.5">
-                                <div className="font-semibold text-slate-900">{r.tglJatuhTempo}</div>
+                                <div className="font-semibold text-slate-900 dark:text-slate-100">{r.tglJatuhTempo}</div>
                                 <DueStatusBadge due={due} />
                               </td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-slate-900">{formatRp(r.bakiDebet)}</td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-rose-700">{formatRp(r.tPokok)}</td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-amber-800">{formatRp(r.tBunga)}</td>
-                              <td className="px-4 py-3.5 text-center text-xs font-semibold text-slate-600">
+                              <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-slate-100">{formatRp(r.bakiDebet)}</td>
+                              <td className="px-4 py-3.5 text-right font-semibold text-rose-700 dark:text-rose-400">{formatRp(r.tPokok)}</td>
+                              <td className="px-4 py-3.5 text-right font-semibold text-amber-800 dark:text-amber-300">{formatRp(r.tBunga)}</td>
+                              <td className="px-4 py-3.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-400">
                                 {r.ftp}x / {r.ftb}x
                               </td>
-                              <td className="px-5 py-3.5 text-xs font-semibold text-slate-900">{r.ao}</td>
+                              <td className="px-5 py-3.5 text-xs font-semibold text-slate-900 dark:text-slate-100">{r.ao}</td>
                             </tr>
                           );
                         })
                       )}
                     </tbody>
                     {filteredRecords.length > 0 && (
-                      <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums">
+                      <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums dark:bg-slate-950/60 dark:text-slate-100 dark:border-slate-700">
                         <tr>
-                          <td colSpan={3} className="px-5 py-3 text-xs text-slate-600">
+                          <td colSpan={3} className="px-5 py-3 text-xs text-slate-600 dark:text-slate-400">
                             Total ({filteredRecords.length} Rekening)
                           </td>
-                          <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.bakiDebet)}</td>
-                          <td className="px-4 py-3 text-right text-rose-700">{formatRp(filteredTotals.tPokok)}</td>
-                          <td className="px-4 py-3 text-right text-amber-800">{formatRp(filteredTotals.tBunga)}</td>
+                          <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(filteredTotals.bakiDebet)}</td>
+                          <td className="px-4 py-3 text-right text-rose-700 dark:text-rose-400">{formatRp(filteredTotals.tPokok)}</td>
+                          <td className="px-4 py-3 text-right text-amber-800 dark:text-amber-300">{formatRp(filteredTotals.tBunga)}</td>
                           <td colSpan={2} />
                         </tr>
                       </tfoot>
@@ -854,14 +892,16 @@ export default function App() {
 
               {/* TAB 2: KALKULATOR INSENTIF */}
               {activeTab === "insentif" && (
-                <div className="w-full bg-white">
+                <div className="w-full bg-white dark:bg-slate-900">
                   <div
                     className={`px-4 py-2.5 border-b text-xs flex flex-wrap items-center justify-between gap-2 ${
-                      angsData && activeSheetMatchedAccounts === 0 ? "bg-amber-50 border-amber-200 text-amber-950" : "bg-emerald-50 border-emerald-200 text-emerald-950"
+                      angsData && activeSheetMatchedAccounts === 0
+                        ? "bg-amber-50 border-amber-200 text-amber-950 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-950 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200"
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      {angsData && activeSheetMatchedAccounts === 0 ? <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />}
+                      {angsData && activeSheetMatchedAccounts === 0 ? <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 dark:text-amber-300" /> : <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 dark:text-emerald-400" />}
                       {angsData ? (
                         activeSheetMatchedAccounts > 0 ? (
                           <span>
@@ -878,18 +918,18 @@ export default function App() {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3 tabular-nums">
-                      <span className={angsData && activeSheetMatchedAccounts === 0 ? "text-amber-900" : "text-emerald-900"}>
+                      <span className={angsData && activeSheetMatchedAccounts === 0 ? "text-amber-900 dark:text-amber-200" : "text-emerald-900 dark:text-emerald-200"}>
                         Realisasi: <strong>{formatRp(filteredTotals.angsuranPokok + filteredTotals.angsuranBunga + filteredTotals.denda)}</strong>
                       </span>
-                      <span className={`font-semibold bg-white/80 px-2 py-0.5 rounded-sm border ${angsData && activeSheetMatchedAccounts === 0 ? "text-amber-900 border-amber-200" : "text-emerald-900 border-emerald-200"}`}>
+                      <span className={`font-semibold bg-white/80 px-2 py-0.5 rounded-sm border dark:bg-slate-900/80 ${angsData && activeSheetMatchedAccounts === 0 ? "text-amber-900 border-amber-200 dark:text-amber-200 dark:border-amber-800" : "text-emerald-900 border-emerald-200 dark:text-emerald-200 dark:border-emerald-800"}`}>
                         Fee: {formatRp(filteredTotals.penerimaan)}
                       </span>
                     </div>
                   </div>
 
                   {/* Referensi Tarif Insentif per KOL */}
-                  <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 tabular-nums">
-                    <span className="font-semibold text-slate-900 mr-1">Tarif:</span>
+                  <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 tabular-nums dark:bg-slate-950/50 dark:border-slate-700 dark:text-slate-400">
+                    <span className="font-semibold text-slate-900 mr-1 dark:text-slate-100">Tarif:</span>
                     {["M", "D", "KL", "DPK", "L"].map((k) => {
                       const r = INCENTIVE_RATES[k];
                       const m = KOL_META[k];
@@ -903,7 +943,7 @@ export default function App() {
 
                   <div className="w-full overflow-x-auto">
                     <table className="w-full text-sm text-left tabular-nums border-collapse">
-                      <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
+                      <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200 dark:bg-slate-950/50 dark:text-slate-400 dark:border-slate-700">
                         <tr>
                           <th className="px-5 py-3.5 font-semibold min-w-[220px]">Nasabah &amp; Tarif KOL</th>
                           <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">Target Fee</th>
@@ -914,10 +954,10 @@ export default function App() {
                           <th className="px-5 py-3.5 font-semibold whitespace-nowrap">PJ / AO</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white text-slate-900">
+                      <tbody className="divide-y divide-slate-200 bg-white text-slate-900 dark:divide-slate-800 dark:bg-slate-900 dark:text-slate-100">
                         {filteredRecords.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="px-6 py-12 text-center text-slate-600 text-sm bg-white">
+                            <td colSpan={7} className="px-6 py-12 text-center text-slate-600 text-sm bg-white dark:text-slate-400 dark:bg-slate-900">
                               Tidak ada data rekening yang cocok dengan filter saat ini.
                             </td>
                           </tr>
@@ -958,21 +998,21 @@ export default function App() {
                               },
                             ];
                             return (
-                              <tr key={r.id} className="bg-white hover:bg-slate-50 align-top">
+                              <tr key={r.id} className="bg-white hover:bg-slate-50 align-top dark:bg-slate-900 dark:hover:bg-slate-800/60">
                                 <td className="px-5 py-3.5">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-semibold text-slate-900">{r.namaNasabah}</span>
+                                    <span className="font-semibold text-slate-900 dark:text-slate-100">{r.namaNasabah}</span>
                                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-sm border ${meta.badge}`}>
                                       {r.kol} • {formatPercentId(rate.realPokok * 100, 1)}
                                     </span>
                                   </div>
-                                  <div className="text-xs text-slate-600 mt-1">
+                                  <div className="text-xs text-slate-600 mt-1 dark:text-slate-400">
                                     {r.noRekening} • Tgk Total: {formatRp(r.tPokok + r.tBunga)}
                                   </div>
                                 </td>
                                 <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                                  <div className="text-slate-600 font-semibold">{formatRp(r.planTotal)}</div>
-                                  {r.planTotal > 0 && <div className="text-[11px] text-slate-500 mt-1">Tarif {formatPercentId(rate.planPokok * 100, 1)}</div>}
+                                  <div className="text-slate-600 font-semibold dark:text-slate-300">{formatRp(r.planTotal)}</div>
+                                  {r.planTotal > 0 && <div className="text-[11px] text-slate-500 mt-1 dark:text-slate-400">Tarif {formatPercentId(rate.planPokok * 100, 1)}</div>}
                                 </td>
                                 {realisasiFields.map((fieldCfg) => (
                                   <RealisasiInputCell
@@ -989,16 +1029,16 @@ export default function App() {
                                   />
                                 ))}
                                 <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                                  <div className="font-semibold text-emerald-700">{formatRp(r.penerimaan)}</div>
+                                  <div className="font-semibold text-emerald-700 dark:text-emerald-400">{formatRp(r.penerimaan)}</div>
                                   {rowRealTotal > 0 && (
-                                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-slate-600">
+                                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-slate-600 dark:text-slate-400">
                                       <span>Tagih: {formatRp(rowRealTotal)}</span>
                                       {!angsData && (
                                         <button
                                           type="button"
                                           onClick={() => handleResetRealisasiRow(r.id)}
                                           title="Reset input baris ini"
-                                          className="p-0.5 rounded-sm text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                                          className="p-0.5 rounded-sm text-rose-700 hover:bg-rose-100 transition cursor-pointer dark:text-rose-400 dark:hover:bg-rose-950/60"
                                           aria-label={`Reset realisasi ${r.namaNasabah}`}
                                         >
                                           <RotateCcw className="w-3 h-3" />
@@ -1007,21 +1047,21 @@ export default function App() {
                                     </div>
                                   )}
                                 </td>
-                                <td className="px-5 py-3.5 text-xs font-semibold text-slate-900 whitespace-nowrap">{r.ao}</td>
+                                <td className="px-5 py-3.5 text-xs font-semibold text-slate-900 whitespace-nowrap dark:text-slate-100">{r.ao}</td>
                               </tr>
                             );
                           })
                         )}
                       </tbody>
                       {filteredRecords.length > 0 && (
-                        <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums">
+                        <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums dark:bg-slate-950/60 dark:text-slate-100 dark:border-slate-700">
                           <tr>
-                            <td className="px-5 py-3 text-xs text-slate-600">Total ({filteredRecords.length} Rekening)</td>
-                            <td className="px-4 py-3 text-right text-slate-600">{formatRp(filteredTotals.planTotal)}</td>
-                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.angsuranPokok)}</td>
-                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.angsuranBunga)}</td>
-                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(filteredTotals.denda)}</td>
-                            <td className="px-4 py-3 text-right font-semibold text-emerald-700">{formatRp(filteredTotals.penerimaan)}</td>
+                            <td className="px-5 py-3 text-xs text-slate-600 dark:text-slate-400">Total ({filteredRecords.length} Rekening)</td>
+                            <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{formatRp(filteredTotals.planTotal)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(filteredTotals.angsuranPokok)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(filteredTotals.angsuranBunga)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(filteredTotals.denda)}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-emerald-700 dark:text-emerald-400">{formatRp(filteredTotals.penerimaan)}</td>
                             <td />
                           </tr>
                         </tfoot>
@@ -1033,26 +1073,26 @@ export default function App() {
 
               {/* TAB 3: REKAP & GRAFIK AO */}
               {activeTab === "ao" && (
-                <div className="w-full p-4 space-y-4 bg-white text-slate-900 tabular-nums">
-                  <div className="w-full bg-slate-50 border border-slate-200 rounded-sm p-4">
+                <div className="w-full p-4 space-y-4 bg-white text-slate-900 tabular-nums dark:bg-slate-900 dark:text-slate-100">
+                  <div className="w-full bg-slate-50 border border-slate-200 rounded-sm p-4 dark:bg-slate-950/50 dark:border-slate-700">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2">
-                        <BarChart3 className="w-4 h-4 text-slate-500" />
-                        <h4 className="text-sm font-semibold text-slate-900">Fee Diterima vs Rencana per AO</h4>
+                        <BarChart3 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Fee Diterima vs Rencana per AO</h4>
                       </div>
                       <div className="flex items-center gap-3 text-xs">
-                        <span className="inline-flex items-center gap-1.5 text-emerald-800">
-                          <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" /> Diterima
+                        <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
+                          <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 dark:bg-emerald-500" /> Diterima
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-slate-600">
-                          <span className="w-2.5 h-2.5 rounded-sm bg-slate-400" /> Rencana
+                        <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                          <span className="w-2.5 h-2.5 rounded-sm bg-slate-400 dark:bg-slate-500" /> Rencana
                         </span>
                       </div>
                     </div>
 
                     <div className="space-y-3">
                       {aoSummary.length === 0 ? (
-                        <p className="text-xs text-slate-600">Belum ada data AO pada sheet ini.</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">Belum ada data AO pada sheet ini.</p>
                       ) : (
                         aoSummary.map((ao) => {
                           const realPct = Math.min(100, (ao.penerimaanFee / maxAoFee) * 100);
@@ -1066,17 +1106,17 @@ export default function App() {
                                     setAoFilter(ao.ao);
                                     setActiveTab("monitoring");
                                   }}
-                                  className="font-semibold text-slate-900 hover:text-emerald-700 bg-transparent cursor-pointer text-left"
+                                  className="font-semibold text-slate-900 hover:text-emerald-700 bg-transparent cursor-pointer text-left dark:text-slate-100 dark:hover:text-emerald-400"
                                 >
-                                  {ao.ao} <span className="text-slate-600 font-normal">({ao.nasabahCount} rek)</span>
+                                  {ao.ao} <span className="text-slate-600 font-normal dark:text-slate-400">({ao.nasabahCount} rek)</span>
                                 </button>
-                                <span className="font-semibold text-emerald-800">
-                                  {formatRp(ao.penerimaanFee)} <span className="text-slate-600 font-normal">/ {formatCompactRp(ao.planFee)}</span>
+                                <span className="font-semibold text-emerald-800 dark:text-emerald-400">
+                                  {formatRp(ao.penerimaanFee)} <span className="text-slate-600 font-normal dark:text-slate-400">/ {formatCompactRp(ao.planFee)}</span>
                                 </span>
                               </div>
-                              <div className="relative h-2.5 bg-slate-200 rounded-sm overflow-hidden">
-                                <div style={{ width: `${planPct}%` }} className="absolute inset-y-0 left-0 bg-slate-400/80 rounded-sm" />
-                                <div style={{ width: `${realPct}%` }} className="relative z-10 h-full bg-emerald-600 rounded-sm transition-all" />
+                              <div className="relative h-2.5 bg-slate-200 rounded-sm overflow-hidden dark:bg-slate-800">
+                                <div style={{ width: `${planPct}%` }} className="absolute inset-y-0 left-0 bg-slate-400/80 rounded-sm dark:bg-slate-600" />
+                                <div style={{ width: `${realPct}%` }} className="relative z-10 h-full bg-emerald-600 rounded-sm transition-all dark:bg-emerald-500" />
                               </div>
                             </div>
                           );
@@ -1085,9 +1125,9 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="w-full overflow-x-auto border border-slate-200 rounded-sm bg-white">
+                  <div className="w-full overflow-x-auto border border-slate-200 rounded-sm bg-white dark:border-slate-700 dark:bg-slate-900">
                     <table className="w-full text-sm text-left tabular-nums border-collapse">
-                      <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
+                      <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200 dark:bg-slate-950/50 dark:text-slate-400 dark:border-slate-700">
                         <tr>
                           <th className="px-4 py-2.5 font-semibold">Account Officer / PJ</th>
                           <th className="px-4 py-2.5 font-semibold text-center">Rekening</th>
@@ -1098,49 +1138,49 @@ export default function App() {
                           <th className="px-4 py-2.5 font-semibold text-right">Fee Diterima</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white text-slate-900">
+                      <tbody className="divide-y divide-slate-200 bg-white text-slate-900 dark:divide-slate-800 dark:bg-slate-900 dark:text-slate-100">
                         {aoSummary.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="px-6 py-10 text-center text-slate-600 text-sm">
+                            <td colSpan={7} className="px-6 py-10 text-center text-slate-600 text-sm dark:text-slate-400">
                               Belum ada data rekap AO pada sheet ini.
                             </td>
                           </tr>
                         ) : (
                           aoSummary.map((ao) => (
-                            <tr key={ao.ao} className="bg-white hover:bg-slate-50">
-                              <td className="px-4 py-3 font-semibold text-slate-900">
+                            <tr key={ao.ao} className="bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60">
+                              <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setAoFilter(ao.ao);
                                     setActiveTab("monitoring");
                                   }}
-                                  className="inline-flex items-center gap-2 text-slate-900 hover:text-emerald-700 bg-transparent cursor-pointer"
+                                  className="inline-flex items-center gap-2 text-slate-900 hover:text-emerald-700 bg-transparent cursor-pointer dark:text-slate-100 dark:hover:text-emerald-400"
                                 >
-                                  <Users className="w-4 h-4 text-slate-600" />
+                                  <Users className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                                   {ao.ao}
                                 </button>
                               </td>
-                              <td className="px-4 py-3 text-center font-semibold text-slate-900">{ao.nasabahCount}</td>
-                              <td className="px-4 py-3 text-right text-slate-900">{formatRp(ao.bakiDebet)}</td>
-                              <td className="px-4 py-3 text-right text-rose-700 font-semibold">{formatRp(ao.tunggakan)}</td>
-                              <td className="px-4 py-3 text-right text-slate-600 font-medium">{formatRp(ao.planFee)}</td>
-                              <td className="px-4 py-3 text-right font-semibold text-slate-900">{formatRp(ao.realAngsuran)}</td>
-                              <td className="px-4 py-3 text-right font-semibold text-emerald-700">{formatRp(ao.penerimaanFee)}</td>
+                              <td className="px-4 py-3 text-center font-semibold text-slate-900 dark:text-slate-100">{ao.nasabahCount}</td>
+                              <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(ao.bakiDebet)}</td>
+                              <td className="px-4 py-3 text-right text-rose-700 font-semibold dark:text-rose-400">{formatRp(ao.tunggakan)}</td>
+                              <td className="px-4 py-3 text-right text-slate-600 font-medium dark:text-slate-300">{formatRp(ao.planFee)}</td>
+                              <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-slate-100">{formatRp(ao.realAngsuran)}</td>
+                              <td className="px-4 py-3 text-right font-semibold text-emerald-700 dark:text-emerald-400">{formatRp(ao.penerimaanFee)}</td>
                             </tr>
                           ))
                         )}
                       </tbody>
                       {aoSummary.length > 0 && (
-                        <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums">
+                        <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums dark:bg-slate-950/60 dark:text-slate-100 dark:border-slate-700">
                           <tr>
-                            <td className="px-4 py-3 text-xs text-slate-600">Total ({aoSummary.length} AO)</td>
-                            <td className="px-4 py-3 text-center text-slate-900">{aoTotals.nasabahCount}</td>
-                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(aoTotals.bakiDebet)}</td>
-                            <td className="px-4 py-3 text-right text-rose-700">{formatRp(aoTotals.tunggakan)}</td>
-                            <td className="px-4 py-3 text-right text-slate-600">{formatRp(aoTotals.planFee)}</td>
-                            <td className="px-4 py-3 text-right text-slate-900">{formatRp(aoTotals.realAngsuran)}</td>
-                            <td className="px-4 py-3 text-right font-semibold text-emerald-700">{formatRp(aoTotals.penerimaanFee)}</td>
+                            <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">Total ({aoSummary.length} AO)</td>
+                            <td className="px-4 py-3 text-center text-slate-900 dark:text-slate-100">{aoTotals.nasabahCount}</td>
+                            <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(aoTotals.bakiDebet)}</td>
+                            <td className="px-4 py-3 text-right text-rose-700 dark:text-rose-400">{formatRp(aoTotals.tunggakan)}</td>
+                            <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{formatRp(aoTotals.planFee)}</td>
+                            <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(aoTotals.realAngsuran)}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-emerald-700 dark:text-emerald-400">{formatRp(aoTotals.penerimaanFee)}</td>
                           </tr>
                         </tfoot>
                       )}
@@ -1156,63 +1196,63 @@ export default function App() {
       {/* Drawer Detail Nasabah */}
       {selectedRow && (
         <div onClick={() => setSelectedRowId(null)} className="fixed inset-0 z-40 bg-slate-950/50 flex justify-end">
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-white text-slate-900 h-full shadow-lg p-6 flex flex-col justify-between overflow-y-auto tabular-nums">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-white text-slate-900 h-full shadow-lg p-6 flex flex-col justify-between overflow-y-auto tabular-nums dark:bg-slate-900 dark:text-slate-100">
             <div>
-              <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-700">
                 <div>
                   <span className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-sm border ${(KOL_META[selectedRow.kol] || KOL_META.L).badge}`}>KOL {selectedRow.kol}</span>
-                  <h3 className="text-lg font-semibold text-slate-900 mt-2">{selectedRow.namaNasabah}</h3>
-                  <p className="text-xs text-slate-600">No. Rek: {selectedRow.noRekening}</p>
+                  <h3 className="text-lg font-semibold text-slate-900 mt-2 dark:text-slate-100">{selectedRow.namaNasabah}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">No. Rek: {selectedRow.noRekening}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedRowId(null)}
                   aria-label="Tutup detail nasabah"
-                  className="p-2 rounded-sm text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer"
+                  className="p-2 rounded-sm text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer dark:text-slate-300 dark:hover:text-white dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="mt-5 space-y-4 text-sm">
-                <div className="bg-slate-50 rounded-sm p-3 border border-slate-200">
-                  <p className="text-xs font-semibold text-slate-600">Alamat &amp; AO</p>
-                  <p className="font-medium text-slate-900 mt-1">{selectedRow.alamat}</p>
-                  <p className="text-xs font-semibold text-emerald-800 mt-1.5">PJ / Account Officer: {selectedRow.ao}</p>
+                <div className="bg-slate-50 rounded-sm p-3 border border-slate-200 dark:bg-slate-950/50 dark:border-slate-700">
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">Alamat &amp; AO</p>
+                  <p className="font-medium text-slate-900 mt-1 dark:text-slate-100">{selectedRow.alamat}</p>
+                  <p className="text-xs font-semibold text-emerald-800 mt-1.5 dark:text-emerald-300">PJ / Account Officer: {selectedRow.ao}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-slate-50 rounded-sm p-3 border border-slate-200">
-                    <p className="text-xs text-slate-600">Tgl Realisasi</p>
-                    <p className="font-semibold text-slate-900 mt-0.5">{selectedRow.tglRealisasi}</p>
+                  <div className="bg-slate-50 rounded-sm p-3 border border-slate-200 dark:bg-slate-950/50 dark:border-slate-700">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">Tgl Realisasi</p>
+                    <p className="font-semibold text-slate-900 mt-0.5 dark:text-slate-100">{selectedRow.tglRealisasi}</p>
                   </div>
-                  <div className="bg-slate-50 rounded-sm p-3 border border-slate-200">
-                    <p className="text-xs text-slate-600">Jatuh Tempo (JKW {selectedRow.jkw})</p>
-                    <p className="font-semibold text-slate-900 mt-0.5">{selectedRow.tglJatuhTempo}</p>
+                  <div className="bg-slate-50 rounded-sm p-3 border border-slate-200 dark:bg-slate-950/50 dark:border-slate-700">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">Jatuh Tempo (JKW {selectedRow.jkw})</p>
+                    <p className="font-semibold text-slate-900 mt-0.5 dark:text-slate-100">{selectedRow.tglJatuhTempo}</p>
                     <DueStatusBadge due={analyzeDueDate(selectedRow.tglJatuhTempo)} />
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded-sm divide-y divide-slate-200 bg-white">
+                <div className="border border-slate-200 rounded-sm divide-y divide-slate-200 bg-white dark:border-slate-700 dark:divide-slate-700 dark:bg-slate-900">
                   <div className="flex justify-between px-4 py-2.5">
-                    <span className="text-slate-600">Plafond</span>
-                    <span className="font-semibold text-slate-900">{formatRp(selectedRow.plafond)}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Plafond</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{formatRp(selectedRow.plafond)}</span>
                   </div>
                   <div className="flex justify-between px-4 py-2.5">
-                    <span className="text-slate-600">Baki Debet</span>
-                    <span className="font-semibold text-slate-900">{formatRp(selectedRow.bakiDebet)}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Baki Debet</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{formatRp(selectedRow.bakiDebet)}</span>
                   </div>
                   <div className="flex justify-between px-4 py-2.5">
-                    <span className="text-slate-600">Tunggakan Pokok ({selectedRow.ftp}x)</span>
-                    <span className="font-semibold text-rose-700">{formatRp(selectedRow.tPokok)}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Tunggakan Pokok ({selectedRow.ftp}x)</span>
+                    <span className="font-semibold text-rose-700 dark:text-rose-400">{formatRp(selectedRow.tPokok)}</span>
                   </div>
                   <div className="flex justify-between px-4 py-2.5">
-                    <span className="text-slate-600">Tunggakan Bunga ({selectedRow.ftb}x)</span>
-                    <span className="font-semibold text-amber-800">{formatRp(selectedRow.tBunga)}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Tunggakan Bunga ({selectedRow.ftb}x)</span>
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">{formatRp(selectedRow.tBunga)}</span>
                   </div>
-                  <div className="flex justify-between px-4 py-2.5 bg-emerald-50">
-                    <span className="font-semibold text-emerald-950">Fee Diterima</span>
-                    <span className="font-semibold text-emerald-800">{formatRp(selectedRow.penerimaan)}</span>
+                  <div className="flex justify-between px-4 py-2.5 bg-emerald-50 dark:bg-emerald-950/50">
+                    <span className="font-semibold text-emerald-950 dark:text-emerald-200">Fee Diterima</span>
+                    <span className="font-semibold text-emerald-800 dark:text-emerald-300">{formatRp(selectedRow.penerimaan)}</span>
                   </div>
                 </div>
               </div>
@@ -1225,7 +1265,7 @@ export default function App() {
                 setSearchQuery(selectedRow.namaNasabah);
                 setSelectedRowId(null);
               }}
-              className="mt-6 w-full py-2 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer"
+              className="mt-6 w-full py-2 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               Buka di Kalkulator Insentif
             </button>

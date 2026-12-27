@@ -240,18 +240,18 @@ function ExportPdfDialog({
         aria-modal="true"
         aria-labelledby="export-pdf-title"
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-6xl h-[88vh] max-h-[880px] bg-white border border-slate-300 rounded-sm shadow-lg flex flex-col overflow-hidden"
+        className="w-full max-w-6xl h-[88vh] max-h-[880px] bg-white border border-slate-300 rounded-sm shadow-lg flex flex-col overflow-hidden dark:bg-slate-900 dark:border-slate-700"
       >
-        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 dark:border-slate-700">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-sm bg-emerald-600 text-white flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 id="export-pdf-title" className="text-sm font-semibold text-slate-900">
+              <h3 id="export-pdf-title" className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Export PDF
               </h3>
-              <p className="text-xs text-slate-600 truncate">
+              <p className="text-xs text-slate-600 truncate dark:text-slate-400">
                 Rekap Insentif Bulanan per AO
               </p>
             </div>
@@ -260,20 +260,20 @@ function ExportPdfDialog({
             type="button"
             onClick={onClose}
             aria-label="Tutup export PDF"
-            className="p-2 rounded-sm text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer"
+            className="p-2 rounded-sm text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer dark:text-slate-300 dark:hover:text-white dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-end justify-between gap-3 shrink-0">
+        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-end justify-between gap-3 shrink-0 dark:border-slate-700 dark:bg-slate-950/50">
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <p className="text-xs font-semibold text-slate-600 mb-1.5">Jenis laporan</p>
+              <p className="text-xs font-semibold text-slate-600 mb-1.5 dark:text-slate-400">Jenis laporan</p>
               <div
                 role="radiogroup"
                 aria-label="Jenis laporan PDF"
-                className="inline-flex items-center gap-0.5 p-0.5 bg-white border border-slate-300 rounded-sm"
+                className="inline-flex items-center gap-0.5 p-0.5 bg-white border border-slate-300 rounded-sm dark:bg-slate-900 dark:border-slate-700"
               >
                 <button
                   type="button"
@@ -282,8 +282,8 @@ function ExportPdfDialog({
                   onClick={() => setMode('all')}
                   className={`px-3 py-1.5 rounded-sm text-xs font-semibold transition cursor-pointer ${
                     mode === 'all'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:bg-slate-100'
+                      ? 'bg-slate-900 text-white dark:bg-slate-700'
+                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   Semua AO
@@ -296,8 +296,8 @@ function ExportPdfDialog({
                   disabled={aoOptions.length === 0}
                   className={`px-3 py-1.5 rounded-sm text-xs font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                     mode === 'ao'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:bg-slate-100'
+                      ? 'bg-slate-900 text-white dark:bg-slate-700'
+                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   Per AO
@@ -310,7 +310,7 @@ function ExportPdfDialog({
                 <div className="min-w-[200px]">
                   <label
                     htmlFor="export-pdf-ao"
-                    className="block text-xs font-semibold text-slate-600 mb-1.5"
+                    className="block text-xs font-semibold text-slate-600 mb-1.5 dark:text-slate-400"
                   >
                     Account Officer / PJ
                   </label>
@@ -319,7 +319,7 @@ function ExportPdfDialog({
                     value={effectiveAo}
                     onChange={(event) => setSelectedAo(event.target.value)}
                     disabled={aoOptions.length === 0}
-                    className="w-full h-[34px] px-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
+                    className="w-full h-[34px] px-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700"
                   >
                     {aoOptions.map((ao) => (
                       <option key={ao} value={ao}>
@@ -331,7 +331,7 @@ function ExportPdfDialog({
                 <div className="min-w-[190px]">
                   <label
                     htmlFor="export-pdf-payment-filter"
-                    className="block text-xs font-semibold text-slate-600 mb-1.5"
+                    className="block text-xs font-semibold text-slate-600 mb-1.5 dark:text-slate-400"
                   >
                     Filter Rekening
                   </label>
@@ -339,7 +339,7 @@ function ExportPdfDialog({
                     id="export-pdf-payment-filter"
                     value={paymentFilter}
                     onChange={(event) => setPaymentFilter(event.target.value)}
-                    className="w-full h-[34px] px-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
+                    className="w-full h-[34px] px-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700"
                   >
                     <option value="all">Semua Rekening</option>
                     <option value="paid">Sudah Bayar (Realisasi &gt; 0)</option>
@@ -349,32 +349,32 @@ function ExportPdfDialog({
             )}
           </div>
 
-          <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1 dark:text-slate-400">
             <span>
-              Sheet: <strong className="text-slate-900">{sheetName || '-'}</strong>
+              Sheet: <strong className="text-slate-900 dark:text-slate-100">{sheetName || '-'}</strong>
             </span>
             {period && (
               <span>
-                Periode: <strong className="text-slate-900">{period}</strong>
+                Periode: <strong className="text-slate-900 dark:text-slate-100">{period}</strong>
               </span>
             )}
           </div>
         </div>
 
         {showSummary && (
-          <div className="px-4 py-3 border-b border-slate-200 bg-white shrink-0">
+          <div className="px-4 py-3 border-b border-slate-200 bg-white shrink-0 dark:border-slate-700 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-emerald-700" />
-                <h4 className="text-xs font-semibold text-slate-900">
+                <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                   Ringkasan KPI
                 </h4>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   Dihitung otomatis dari data yang akan diekspor; dapat diedit sebelum disalin.
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={includeSummary}
@@ -386,7 +386,7 @@ function ExportPdfDialog({
                 <button
                   type="button"
                   onClick={handleRegenerateSummary}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300 transition cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-600"
                 >
                   <RefreshCw className="w-3 h-3" />
                   Hitung Ulang
@@ -394,7 +394,7 @@ function ExportPdfDialog({
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   {copyStatus === 'Tersalin' ? (
                     <Check className="w-3 h-3" />
@@ -416,31 +416,31 @@ function ExportPdfDialog({
                 setCopyStatus('');
               }}
               rows={8}
-              className="w-full max-h-[30vh] overflow-y-auto px-2.5 py-2 text-xs leading-relaxed text-slate-900 bg-slate-50 border border-slate-300 rounded-sm resize-y focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30"
+              className="w-full max-h-[30vh] overflow-y-auto px-2.5 py-2 text-xs leading-relaxed text-slate-900 bg-slate-50 border border-slate-300 rounded-sm resize-y focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 dark:bg-slate-950/60 dark:text-slate-100 dark:border-slate-700"
             />
           </div>
         )}
 
-        <div className="flex-1 min-h-0 bg-slate-200/70 relative">
+        <div className="flex-1 min-h-0 bg-slate-200/70 relative dark:bg-slate-950">
           {loading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-600">
-              <Loader2 className="w-6 h-6 animate-spin text-emerald-700" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-300">
+              <Loader2 className="w-6 h-6 animate-spin text-emerald-700 dark:text-emerald-400" />
               <span className="text-xs font-semibold">Menyiapkan preview PDF...</span>
             </div>
           )}
 
           {!loading && error && (
             <div className="absolute inset-0 flex items-center justify-center p-4">
-              <div className="max-w-md w-full bg-white border border-rose-300 rounded-sm p-4 text-center">
-                <AlertTriangle className="w-6 h-6 text-rose-700 mx-auto" />
-                <p className="mt-2 text-sm font-semibold text-slate-900">
+              <div className="max-w-md w-full bg-white border border-rose-300 rounded-sm p-4 text-center dark:bg-slate-900 dark:border-rose-800">
+                <AlertTriangle className="w-6 h-6 text-rose-700 mx-auto dark:text-rose-400" />
+                <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Preview PDF gagal dibuat
                 </p>
-                <p className="mt-1 text-xs text-slate-600">{error}</p>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{error}</p>
                 <button
                   type="button"
                   onClick={() => setRetryKey((value) => value + 1)}
-                  className="mt-3 px-3 py-1.5 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                  className="mt-3 px-3 py-1.5 rounded-sm bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   Coba Lagi
                 </button>
@@ -457,8 +457,8 @@ function ExportPdfDialog({
           )}
         </div>
 
-        <div className="px-4 py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-3 flex-wrap shrink-0">
-          <div className="min-w-0 text-xs text-slate-600">
+        <div className="px-4 py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-3 flex-wrap shrink-0 dark:border-slate-700 dark:bg-slate-900">
+          <div className="min-w-0 text-xs text-slate-600 dark:text-slate-400">
             {preview ? (
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="truncate max-w-full sm:max-w-[430px]">
@@ -471,7 +471,7 @@ function ExportPdfDialog({
                   href={preview.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:text-emerald-700 shrink-0"
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:text-emerald-700 shrink-0 dark:text-emerald-400 dark:hover:text-emerald-300"
                 >
                   Buka di tab baru
                   <ExternalLink className="w-3 h-3" />
@@ -491,8 +491,8 @@ function ExportPdfDialog({
               aria-expanded={showSummary}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold border transition cursor-pointer ${
                 showSummary
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800 dark:hover:bg-emerald-950'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-700'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -501,7 +501,7 @@ function ExportPdfDialog({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-sm bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-sm bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300 transition cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-600"
             >
               Tutup
             </button>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     color-scheme: light;
@@ -7,6 +9,10 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   html,
@@ -22,6 +28,13 @@
     text-align: left;
     font-family: "Source Sans 3", "Segoe UI", Arial, sans-serif;
     box-sizing: border-box;
+  }
+
+  html.dark,
+  html.dark body,
+  html.dark #root {
+    background-color: #020617;
+    color: #e2e8f0;
   }
 
   *,
@@ -40,5 +53,17 @@
   option {
     color: #0f172a;
     background-color: #ffffff;
+  }
+
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    color: #e2e8f0;
+    background-color: #0f172a;
+  }
+
+  html.dark option {
+    color: #e2e8f0;
+    background-color: #0f172a;
   }
 }

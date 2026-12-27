@@ -120,7 +120,7 @@ export default function CurrencyInput({
       <span
         aria-hidden="true"
         className={`absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold select-none pointer-events-none ${
-          readOnly ? 'text-slate-500' : 'text-slate-400'
+          readOnly ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400 dark:text-slate-500'
         }`}
       >
         Rp
@@ -140,10 +140,10 @@ export default function CurrencyInput({
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        className={`w-full pl-8 pr-2.5 py-1.5 text-right border rounded-sm text-sm font-semibold placeholder:text-slate-400 tabular-nums focus:outline-none ${className} ${
+        className={`w-full pl-8 pr-2.5 py-1.5 text-right border rounded-sm text-sm font-semibold placeholder:text-slate-400 tabular-nums focus:outline-none dark:placeholder:text-slate-500 ${className} ${
           readOnly
-            ? 'border-slate-300 bg-slate-100 text-slate-700 cursor-not-allowed'
-            : 'border-slate-300 bg-white text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30'
+            ? 'border-slate-300 bg-slate-100 text-slate-700 cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            : 'border-slate-300 bg-white text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100'
         }`}
       />
     </div>
