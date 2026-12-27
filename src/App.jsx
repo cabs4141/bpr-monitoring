@@ -5,6 +5,7 @@ import { formatRp, formatCompactRp, formatPercentId } from "./utils/formatters";
 import CurrencyInput from "./components/CurrencyInput";
 import AngsUploadCard from "./components/AngsUploadCard";
 import ExportPdfModal from "./components/ExportPdfModal";
+import Pagination from "./components/Pagination";
 import { parseAngsExcel, integrateAngsWithCredit, normalizeAccountNumber, getAngsSheetStats, pickBestAngsSheet } from "./utils/angsParser";
 import DamaraLogo from "./assets/logo bpr damara.png";
 
@@ -85,6 +86,14 @@ export default function App() {
   const [angsError, setAngsError] = useState("");
   const [angsAutoNotice, setAngsAutoNotice] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [paginationResetKey, setPaginationResetKey] = useState(0);
+  const [monitoringPagination, setMonitoringPagination] = useState({ signature: "", page: 1, pageSize: 25 });
+  const [insentifPagination, setInsentifPagination] = useState({ signature: "", page: 1, pageSize: 25 });
+  const paginationSignature = JSON.stringify([paginationResetKey, activeSheet, kolFilter, aoFilter, dueFilter, searchQuery]);
+  const monitoringPageSize = monitoringPagination.pageSize;
+  const monitoringPage = monitoringPagination.signature === paginationSignature ? monitoringPagination.page : 1;
+  const insentifPageSize = insentifPagination.pageSize;
+  const insentifPage = insentifPagination.signature === paginationSignature ? insentifPagination.page : 1;
 
   const [isDark, setIsDark] = useState(() => {
     try {
@@ -128,6 +137,7 @@ export default function App() {
       setAoFilter("ALL");
       setSearchQuery("");
       setSelectedRowId(null);
+      setPaginationResetKey((value) => value + 1);
       if (nextIntegration && matchedSheet && matchedSheet !== defaultSheet) {
         const targetStat = getAngsSheetStats(parsed, nextIntegration).find((item) => item.sheetName === matchedSheet);
         setAngsAutoNotice({
@@ -177,6 +187,7 @@ export default function App() {
         setAoFilter("ALL");
         setSearchQuery("");
         setSelectedRowId(null);
+        setPaginationResetKey((value) => value + 1);
         setAngsAutoNotice({
           fromSheet: activeSheet,
           toSheet: targetSheet,
@@ -194,6 +205,7 @@ export default function App() {
     setAngsData(null);
     setAngsError("");
     setAngsAutoNotice(null);
+    setPaginationResetKey((value) => value + 1);
   };
 
   const baseCurrentRecords = useMemo(() => {
@@ -354,6 +366,21 @@ export default function App() {
     );
   }, [filteredRecords]);
 
+  const monitoringTotalPages = Math.max(1, Math.ceil(filteredRecords.length / monitoringPageSize));
+  const insentifTotalPages = Math.max(1, Math.ceil(filteredRecords.length / insentifPageSize));
+  const safeMonitoringPage = Math.min(monitoringPage, monitoringTotalPages);
+  const safeInsentifPage = Math.min(insentifPage, insentifTotalPages);
+
+  const pagedMonitoringRecords = useMemo(() => {
+    const start = (safeMonitoringPage - 1) * monitoringPageSize;
+    return filteredRecords.slice(start, start + monitoringPageSize);
+  }, [filteredRecords, safeMonitoringPage, monitoringPageSize]);
+
+  const pagedInsentifRecords = useMemo(() => {
+    const start = (safeInsentifPage - 1) * insentifPageSize;
+    return filteredRecords.slice(start, start + insentifPageSize);
+  }, [filteredRecords, safeInsentifPage, insentifPageSize]);
+
   const aoSummary = useMemo(() => {
     const map = {};
     currentRecords.forEach((r) => {
@@ -415,6 +442,7 @@ export default function App() {
     setActiveSheet(name);
     setIsExportOpen(false);
     setSelectedRowId(null);
+    setPaginationResetKey((value) => value + 1);
     resetFilters();
     setAngsAutoNotice(null);
   };
@@ -821,72 +849,82 @@ export default function App() {
 
               {/* TAB 1: MONITORING */}
               {activeTab === "monitoring" && (
-                <div className="w-full overflow-x-auto bg-white dark:bg-slate-900">
-                  <table className="w-full text-sm text-left tabular-nums border-collapse">
-                    <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200 dark:bg-slate-950/50 dark:text-slate-400 dark:border-slate-700">
-                      <tr>
-                        <th className="px-5 py-3.5 font-semibold">Nasabah / Rekening</th>
-                        <th className="px-4 py-3.5 font-semibold">KOL</th>
-                        <th className="px-4 py-3.5 font-semibold">Jatuh Tempo</th>
-                        <th className="px-4 py-3.5 font-semibold text-right">Baki Debet</th>
-                        <th className="px-4 py-3.5 font-semibold text-right">Tunggakan Pokok</th>
-                        <th className="px-4 py-3.5 font-semibold text-right">Tunggakan Bunga</th>
-                        <th className="px-4 py-3.5 font-semibold text-center">FTP/FTB</th>
-                        <th className="px-5 py-3.5 font-semibold">Account Officer</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white text-slate-900 dark:divide-slate-800 dark:bg-slate-900 dark:text-slate-100">
-                      {filteredRecords.length === 0 ? (
+                <div className="w-full bg-white dark:bg-slate-900">
+                  <div className="w-full overflow-x-auto">
+                    <table className="w-full text-sm text-left tabular-nums border-collapse">
+                      <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200 dark:bg-slate-950/50 dark:text-slate-400 dark:border-slate-700">
                         <tr>
-                          <td colSpan={8} className="px-6 py-12 text-center text-slate-600 text-sm bg-white dark:text-slate-400 dark:bg-slate-900">
-                            Tidak ada data rekening yang cocok dengan filter saat ini.
-                          </td>
+                          <th className="px-5 py-3.5 font-semibold">Nasabah / Rekening</th>
+                          <th className="px-4 py-3.5 font-semibold">KOL</th>
+                          <th className="px-4 py-3.5 font-semibold">Jatuh Tempo</th>
+                          <th className="px-4 py-3.5 font-semibold text-right">Baki Debet</th>
+                          <th className="px-4 py-3.5 font-semibold text-right">Tunggakan Pokok</th>
+                          <th className="px-4 py-3.5 font-semibold text-right">Tunggakan Bunga</th>
+                          <th className="px-4 py-3.5 font-semibold text-center">FTP/FTB</th>
+                          <th className="px-5 py-3.5 font-semibold">Account Officer</th>
                         </tr>
-                      ) : (
-                        filteredRecords.map((r) => {
-                          const due = analyzeDueDate(r.tglJatuhTempo);
-                          const meta = KOL_META[r.kol] || KOL_META.L;
-                          return (
-                            <tr key={r.id} onClick={() => setSelectedRowId(r.id)} className="bg-white hover:bg-emerald-50/60 transition cursor-pointer dark:bg-slate-900 dark:hover:bg-slate-800/70">
-                              <td className="px-5 py-3.5">
-                                <div className="font-semibold text-slate-900 dark:text-slate-100">{r.namaNasabah}</div>
-                                <div className="text-xs text-slate-600 truncate max-w-md xl:max-w-xl dark:text-slate-400">
-                                  {r.noRekening} • {r.alamat}
-                                </div>
-                              </td>
-                              <td className="px-4 py-3.5">
-                                <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-sm border ${meta.badge}`}>{r.kol}</span>
-                              </td>
-                              <td className="px-4 py-3.5">
-                                <div className="font-semibold text-slate-900 dark:text-slate-100">{r.tglJatuhTempo}</div>
-                                <DueStatusBadge due={due} />
-                              </td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-slate-100">{formatRp(r.bakiDebet)}</td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-rose-700 dark:text-rose-400">{formatRp(r.tPokok)}</td>
-                              <td className="px-4 py-3.5 text-right font-semibold text-amber-800 dark:text-amber-300">{formatRp(r.tBunga)}</td>
-                              <td className="px-4 py-3.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-400">
-                                {r.ftp}x / {r.ftb}x
-                              </td>
-                              <td className="px-5 py-3.5 text-xs font-semibold text-slate-900 dark:text-slate-100">{r.ao}</td>
-                            </tr>
-                          );
-                        })
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 bg-white text-slate-900 dark:divide-slate-800 dark:bg-slate-900 dark:text-slate-100">
+                        {filteredRecords.length === 0 ? (
+                          <tr>
+                            <td colSpan={8} className="px-6 py-12 text-center text-slate-600 text-sm bg-white dark:text-slate-400 dark:bg-slate-900">
+                              Tidak ada data rekening yang cocok dengan filter saat ini.
+                            </td>
+                          </tr>
+                        ) : (
+                          pagedMonitoringRecords.map((r) => {
+                            const due = analyzeDueDate(r.tglJatuhTempo);
+                            const meta = KOL_META[r.kol] || KOL_META.L;
+                            return (
+                              <tr key={r.id} onClick={() => setSelectedRowId(r.id)} className="bg-white hover:bg-emerald-50/60 transition cursor-pointer dark:bg-slate-900 dark:hover:bg-slate-800/70">
+                                <td className="px-5 py-3.5">
+                                  <div className="font-semibold text-slate-900 dark:text-slate-100">{r.namaNasabah}</div>
+                                  <div className="text-xs text-slate-600 truncate max-w-md xl:max-w-xl dark:text-slate-400">
+                                    {r.noRekening} • {r.alamat}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-sm border ${meta.badge}`}>{r.kol}</span>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <div className="font-semibold text-slate-900 dark:text-slate-100">{r.tglJatuhTempo}</div>
+                                  <DueStatusBadge due={due} />
+                                </td>
+                                <td className="px-4 py-3.5 text-right font-semibold text-slate-900 dark:text-slate-100">{formatRp(r.bakiDebet)}</td>
+                                <td className="px-4 py-3.5 text-right font-semibold text-rose-700 dark:text-rose-400">{formatRp(r.tPokok)}</td>
+                                <td className="px-4 py-3.5 text-right font-semibold text-amber-800 dark:text-amber-300">{formatRp(r.tBunga)}</td>
+                                <td className="px-4 py-3.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-400">
+                                  {r.ftp}x / {r.ftb}x
+                                </td>
+                                <td className="px-5 py-3.5 text-xs font-semibold text-slate-900 dark:text-slate-100">{r.ao}</td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                      {filteredRecords.length > 0 && (
+                        <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums dark:bg-slate-950/60 dark:text-slate-100 dark:border-slate-700">
+                          <tr>
+                            <td colSpan={3} className="px-5 py-3 text-xs text-slate-600 dark:text-slate-400">
+                              Total ({filteredRecords.length} Rekening)
+                            </td>
+                            <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(filteredTotals.bakiDebet)}</td>
+                            <td className="px-4 py-3 text-right text-rose-700 dark:text-rose-400">{formatRp(filteredTotals.tPokok)}</td>
+                            <td className="px-4 py-3 text-right text-amber-800 dark:text-amber-300">{formatRp(filteredTotals.tBunga)}</td>
+                            <td colSpan={2} />
+                          </tr>
+                        </tfoot>
                       )}
-                    </tbody>
-                    {filteredRecords.length > 0 && (
-                      <tfoot className="bg-slate-50 text-slate-900 border-t-2 border-slate-200 font-semibold tabular-nums dark:bg-slate-950/60 dark:text-slate-100 dark:border-slate-700">
-                        <tr>
-                          <td colSpan={3} className="px-5 py-3 text-xs text-slate-600 dark:text-slate-400">
-                            Total ({filteredRecords.length} Rekening)
-                          </td>
-                          <td className="px-4 py-3 text-right text-slate-900 dark:text-slate-100">{formatRp(filteredTotals.bakiDebet)}</td>
-                          <td className="px-4 py-3 text-right text-rose-700 dark:text-rose-400">{formatRp(filteredTotals.tPokok)}</td>
-                          <td className="px-4 py-3 text-right text-amber-800 dark:text-amber-300">{formatRp(filteredTotals.tBunga)}</td>
-                          <td colSpan={2} />
-                        </tr>
-                      </tfoot>
-                    )}
-                  </table>
+                    </table>
+                  </div>
+                  <Pagination
+                    page={safeMonitoringPage}
+                    pageSize={monitoringPageSize}
+                    totalItems={filteredRecords.length}
+                    onPageChange={(nextPage) => setMonitoringPagination({ signature: paginationSignature, page: nextPage, pageSize: monitoringPageSize })}
+                    onPageSizeChange={(nextSize) => setMonitoringPagination({ signature: paginationSignature, page: 1, pageSize: nextSize })}
+                    ariaLabel="Tabel Monitoring"
+                  />
                 </div>
               )}
 
@@ -962,7 +1000,7 @@ export default function App() {
                             </td>
                           </tr>
                         ) : (
-                          filteredRecords.map((r) => {
+                          pagedInsentifRecords.map((r) => {
                             const rate = INCENTIVE_RATES[r.kol] || INCENTIVE_RATES.L;
                             const meta = KOL_META[r.kol] || KOL_META.L;
                             const rowRealTotal = r.angsuranPokok + r.angsuranBunga + r.denda;
@@ -1068,6 +1106,14 @@ export default function App() {
                       )}
                     </table>
                   </div>
+                  <Pagination
+                    page={safeInsentifPage}
+                    pageSize={insentifPageSize}
+                    totalItems={filteredRecords.length}
+                    onPageChange={(nextPage) => setInsentifPagination({ signature: paginationSignature, page: nextPage, pageSize: insentifPageSize })}
+                    onPageSizeChange={(nextSize) => setInsentifPagination({ signature: paginationSignature, page: 1, pageSize: nextSize })}
+                    ariaLabel="Tabel Kalkulator Insentif"
+                  />
                 </div>
               )}
 
