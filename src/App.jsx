@@ -5,6 +5,7 @@ import { formatRp, formatCompactRp, formatPercentId } from "./utils/formatters";
 import CurrencyInput from "./components/CurrencyInput";
 import AngsUploadCard from "./components/AngsUploadCard";
 import ExportPdfModal from "./components/ExportPdfModal";
+import DepositoModule from "./components/DepositoModule";
 import Pagination from "./components/Pagination";
 import { parseAngsExcel, integrateAngsWithCredit, normalizeAccountNumber, getAngsSheetStats, pickBestAngsSheet } from "./utils/angsParser";
 import DamaraLogo from "./assets/logo bpr damara.png";
@@ -74,6 +75,7 @@ export default function App() {
   const [workbookData, setWorkbookData] = useState(null);
   const [activeSheet, setActiveSheet] = useState("");
   const [activeTab, setActiveTab] = useState("monitoring");
+  const [activeModule, setActiveModule] = useState("kredit");
   const [kolFilter, setKolFilter] = useState("ALL");
   const [dueFilter, setDueFilter] = useState("ALL");
   const [aoFilter, setAoFilter] = useState("ALL");
@@ -457,12 +459,34 @@ export default function App() {
               <img src={DamaraLogo} alt="logo bpr damara" />
             </div>
             <div className="min-w-0">
-              <span className="font-semibold text-sm text-white truncate block">Monitoring Kredit &amp; Insentif</span>
-              {workbookData && <p className="text-[11px] text-slate-400 truncate">{workbookData.fileName}</p>}
+              <span className="font-semibold text-sm text-white truncate block">
+                {activeModule === "deposito" ? "Monitoring Fee Deposito" : "Monitoring Kredit & Insentif"}
+              </span>
+              {activeModule === "kredit" && workbookData && <p className="text-[11px] text-slate-400 truncate">{workbookData.fileName}</p>}
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-0.5 bg-slate-800 p-0.5 rounded-sm border border-slate-700">
+              <button
+                type="button"
+                onClick={() => setActiveModule("kredit")}
+                className={`px-2.5 py-1 rounded-sm text-xs font-semibold transition cursor-pointer ${
+                  activeModule === "kredit" ? "bg-emerald-600 text-white" : "text-slate-300 hover:text-white hover:bg-slate-700"
+                }`}
+              >
+                Kredit
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModule("deposito")}
+                className={`px-2.5 py-1 rounded-sm text-xs font-semibold transition cursor-pointer ${
+                  activeModule === "deposito" ? "bg-emerald-600 text-white" : "text-slate-300 hover:text-white hover:bg-slate-700"
+                }`}
+              >
+                Deposito
+              </button>
+            </div>
             <button
               type="button"
               role="switch"
@@ -484,7 +508,7 @@ export default function App() {
                 {isDark ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
               </span>
             </button>
-            {workbookData && (
+            {activeModule === "kredit" && workbookData && (
               <button
                 type="button"
                 onClick={() => setIsExportOpen(true)}
@@ -496,16 +520,22 @@ export default function App() {
                 <span className="hidden sm:inline">Export PDF</span>
               </button>
             )}
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition focus-within:ring-2 focus-within:ring-emerald-300">
-              <Upload className="w-3.5 h-3.5" />
-              <span>{workbookData ? "Ganti File" : "Upload Excel"}</span>
-              <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
-            </label>
+            {activeModule === "kredit" && (
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition focus-within:ring-2 focus-within:ring-emerald-300">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{workbookData ? "Ganti File" : "Upload Excel"}</span>
+                <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
+              </label>
+            )}
           </div>
         </div>
       </header>
 
       <main className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        {activeModule === "deposito" ? (
+          <DepositoModule />
+        ) : (
+          <>
         {uploadError && (
           <div className="w-full mb-5 rounded-sm bg-rose-50 border border-rose-300 px-4 py-3 text-sm text-rose-900 flex items-center justify-between gap-3 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200">
             <div className="flex items-center gap-2.5">
@@ -1237,10 +1267,12 @@ export default function App() {
             </div>
           </div>
         )}
+          </>
+        )}
       </main>
 
       {/* Drawer Detail Nasabah */}
-      {selectedRow && (
+      {activeModule === "kredit" && selectedRow && (
         <div onClick={() => setSelectedRowId(null)} className="fixed inset-0 z-40 bg-slate-950/50 flex justify-end">
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-white text-slate-900 h-full shadow-lg p-6 flex flex-col justify-between overflow-y-auto tabular-nums dark:bg-slate-900 dark:text-slate-100">
             <div>
@@ -1319,7 +1351,7 @@ export default function App() {
         </div>
       )}
 
-      <ExportPdfModal open={isExportOpen} onClose={() => setIsExportOpen(false)} aoSummary={aoSummary} records={currentRecords} sheetName={activeSheet} sourceFileName={workbookData?.fileName || ""} period={angsData?.period || ""} />
+      <ExportPdfModal open={isExportOpen && activeModule === "kredit"} onClose={() => setIsExportOpen(false)} aoSummary={aoSummary} records={currentRecords} sheetName={activeSheet} sourceFileName={workbookData?.fileName || ""} period={angsData?.period || ""} />
     </div>
   );
 }
